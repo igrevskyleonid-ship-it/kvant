@@ -550,6 +550,34 @@
     state.toastTimer = window.setTimeout(function () { toast.hidden = true; }, 5200);
   }
 
+  // ---------- Install prompt ----------
+  var installPromptEvent = null;
+  function initInstallPrompt() {
+    var notice = $("installNotice");
+    if (!notice) return;
+    var standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    if (standalone) return;
+    window.addEventListener("beforeinstallprompt", function (event) {
+      event.preventDefault();
+      installPromptEvent = event;
+      notice.hidden = false;
+    });
+    $("installBtn").addEventListener("click", function () {
+      var event = installPromptEvent;
+      installPromptEvent = null;
+      notice.hidden = true;
+      if (!event || typeof event.prompt !== "function") return;
+      event.prompt();
+      if (event.userChoice && typeof event.userChoice.then === "function") {
+        event.userChoice.then(function () {});
+      }
+    });
+    window.addEventListener("appinstalled", function () {
+      installPromptEvent = null;
+      notice.hidden = true;
+    });
+  }
+
   // ---------- Connection dialog ----------
   function openConnDialog() {
     var c = state.conn;
@@ -711,6 +739,7 @@
 
   restore();
   bind();
+  initInstallPrompt();
   if (state.telemetry) renderTelemetry();
   updateParseNotice();
   renderDiag();
