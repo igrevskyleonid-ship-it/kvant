@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#110d0a" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#110d0a" media="(prefers-color-scheme: dark)">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="dark">
+  <title>Дом · Отопление</title>
+
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Отопление">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <button class="top-btn" id="openProfileBtn" type="button">Уставки</button>
+      <div class="top-actions">
+        <button class="conn" id="connPill" type="button" data-kind="idle" aria-label="Подключение к брокеру" title="Настройки подключения"><i class="conn-dot"></i><span id="connText">Не подключено</span></button>
+      </div>
+    </header>
+
+    <main>
+      <div class="notice" id="connNotice" role="status" hidden>
+        <span id="noticeText"></span>
+        <button type="button" id="noticeBtn">Настроить</button>
+      </div>
+      <div class="notice" id="parseNotice" data-kind="error" role="alert" hidden>
+        <span id="parseNoticeText"></span>
+      </div>
+
+      <div class="dashboard">
+        <div class="pair">
+          <article class="card half" id="card-L" aria-label="Левый бойлер">
+            <div class="card-head">
+              <div class="id-block">
+                <span class="letter" aria-hidden="true">L</span>
+                <h3 class="card-title">Левый бойлер</h3>
+              </div>
+            </div>
+            <div class="reading">
+              <div class="big-temp"><span id="L-temp">—</span><span class="unit" id="L-unit">°C</span></div>
+              <div class="target-block">
+                <span class="target-label">уставка</span>
+                <span class="target-value"><span id="L-target">—</span>°</span>
+              </div>
+            </div>
+            <div class="stages" aria-label="Ступени нагрева">
+              <span class="stage" id="L-stage-0" data-state="off"><i class="led"></i><span class="stage-label">0.7 кВт</span></span>
+              <span class="stage" id="L-stage-1" data-state="off"><i class="led"></i><span class="stage-label">1.3 кВт</span></span>
+            </div>
+          </article>
+
+          <article class="card half" id="card-R" aria-label="Правый бойлер">
+            <div class="card-head">
+              <div class="id-block">
+                <span class="letter" aria-hidden="true">R</span>
+                <h3 class="card-title">Правый бойлер</h3>
+              </div>
+            </div>
+            <div class="reading">
+              <div class="big-temp"><span id="R-temp">—</span><span class="unit" id="R-unit">°C</span></div>
+              <div class="target-block">
+                <span class="target-label">уставка</span>
+                <span class="target-value"><span id="R-target">—</span>°</span>
+              </div>
+            </div>
+            <div class="stages" aria-label="Ступени нагрева">
+              <span class="stage" id="R-stage-0" data-state="off"><i class="led"></i><span class="stage-label">0.7 кВт</span></span>
+              <span class="stage" id="R-stage-1" data-state="off"><i class="led"></i><span class="stage-label">1.3 кВт</span></span>
+            </div>
+          </article>
+        </div>
+
+        <article class="card wide" aria-label="Насос">
+          <div class="card-head">
+            <div class="id-block">
+              <span class="letter" aria-hidden="true">P</span>
+              <h3 class="card-title">Насос</h3>
+            </div>
+          </div>
+          <div class="reading">
+            <div class="big-temp"><span id="P-actual">—</span><span class="unit">бар</span></div>
+            <div class="target-block">
+              <span class="target-label">уставка</span>
+              <span class="target-value"><span id="P-low">—</span> / <span id="P-high">—</span> бар</span>
+            </div>
+          </div>
+          <div class="card-bottom"><span class="state-chip" id="P-state" data-kind="none">—</span></div>
+        </article>
+
+        <div class="pair">
+          <article class="card half" aria-label="Подогрев">
+            <div class="card-head">
+              <div class="id-block">
+                <span class="letter" aria-hidden="true">A</span>
+                <h3 class="card-title">Подогрев</h3>
+              </div>
+            </div>
+            <div class="reading">
+              <div class="big-temp"><span id="A-temp">—</span><span class="unit" id="A-unit">°C</span></div>
+              <div class="target-block">
+                <span class="target-label">уставка</span>
+                <span class="target-value"><span id="A-target">—</span>°</span>
+              </div>
+            </div>
+            <div class="card-bottom"><span class="state-chip" id="A-state" data-kind="none">—</span></div>
+          </article>
+
+          <article class="card half" aria-label="Циркуляция">
+            <div class="card-head">
+              <div class="id-block">
+                <span class="letter" aria-hidden="true">C</span>
+                <h3 class="card-title">Циркуляция</h3>
+              </div>
+            </div>
+            <div class="reading">
+              <div class="big-temp"><span id="C-work">—</span><span class="unit">сек</span></div>
+              <div class="target-block">
+                <span class="target-label">период</span>
+                <span class="target-value"><span id="C-period">—</span> мин</span>
+              </div>
+            </div>
+            <div class="card-bottom"><span class="state-chip" id="C-state" data-kind="none">—</span></div>
+          </article>
+        </div>
+      </div>
+
+      <p class="updated" id="updatedAt" data-stale="false">Данные ещё не получены</p>
+
+      <details class="diag">
+        <summary>Диагностика</summary>
+        <dl>
+          <dt>Брокер</dt><dd id="diagUrl">—</dd>
+          <dt>Логин</dt><dd id="diagUser">—</dd>
+          <dt>ID устройства</dt><dd id="diagClientId">—</dd>
+          <dt>Телеметрия</dt><dd id="diagDataTopic">—</dd>
+          <dt>Управление</dt><dd id="diagCtrlTopic">—</dd>
+          <dt>Обновлено</dt><dd id="diagUpdated">—</dd>
+        </dl>
+        <div class="raw" id="diagRaw">Строка телеметрии ещё не получена.</div>
+      </details>
+    </main>
+
+    <footer class="foot">v0.7 · личный пульт отопления</footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Connection settings -->
+  <dialog class="dialog" id="connDialog" aria-labelledby="connTitle" tabindex="-1">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="connTitle">Подключение</h2>
+      </div>
+      <form id="connForm" novalidate>
+        <div class="sheet-body">
+          <label class="field" for="inpPassword">
+            <span class="field-label">Пароль брокера clusterfly</span>
+            <input class="input" id="inpPassword" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" placeholder="Пароль из личного кабинета">
+          </label>
+          <p class="field-hint">Логин и адрес уже заполнены. Пароль хранится только в этом браузере и на сайт не отправляется.</p>
+
+          <details class="advanced">
+            <summary>Адрес, логин и топики</summary>
+            <label class="field" for="inpUrl">
+              <span class="field-label">Адрес WebSocket (WSS)</span>
+              <input class="input" id="inpUrl" name="url" type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false">
+            </label>
+            <label class="field" for="inpUsername">
+              <span class="field-label">Логин брокера</span>
+              <input class="input" id="inpUsername" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
+            </label>
+            <label class="field" for="inpDataTopic">
+              <span class="field-label">Топик телеметрии</span>
+              <input class="input" id="inpDataTopic" name="telemetryTopic" type="text" autocomplete="off" autocapitalize="none" spellcheck="false">
+            </label>
+            <label class="field" for="inpCtrlTopic">
+              <span class="field-label">Топик управления</span>
+              <input class="input" id="inpCtrlTopic" name="controlTopic" type="text" autocomplete="off" autocapitalize="none" spellcheck="false">
+            </label>
+            <label class="field" for="inpClientId">
+              <span class="field-label">ID этого устройства (Client ID)</span>
+              <input class="input" id="inpClientId" name="clientId" type="text" autocomplete="off" autocapitalize="none" spellcheck="false">
+            </label>
+            <p class="field-hint">ID должен отличаться от ID ESP32 <code>Kvant_Toilet</code>. Приложение создаёт собственный случайный ID.</p>
+            <button class="btn-text" id="forgetBtn" type="button" hidden>Забыть пароль на этом устройстве</button>
+          </details>
+
+          <p class="form-error" id="connError" role="alert" hidden></p>
+        </div>
+        <div class="sheet-footer">
+          <div class="actions-row">
+            <button class="btn-secondary" id="connCancel" type="button" data-close>Отмена</button>
+            <button class="btn-primary" id="connSave" type="submit">Применить</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Temperatures and permissions -->
+  <dialog class="dialog" id="profileDialog" aria-labelledby="profileTitle">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="profileTitle">Уставки</h2>
+      </div>
+      <form id="profileForm" novalidate>
+        <div class="sheet-body">
+          <div class="presets" id="profilePresets" role="group" aria-label="Профили">
+            <button class="preset" type="button" data-preset="off" aria-pressed="false">Выключен</button>
+            <button class="preset" type="button" data-preset="winter" aria-pressed="false">Зима</button>
+            <button class="preset" type="button" data-preset="soon" aria-pressed="false">Скоро буду</button>
+            <button class="preset" type="button" data-preset="eco" aria-pressed="false">Экономный</button>
+            <button class="preset" type="button" data-preset="normal" aria-pressed="false">Обычный</button>
+            <button class="preset" type="button" data-preset="power" aria-pressed="false">Мощный</button>
+          </div>
+
+          <div class="temp-group">
+            <div class="temp-group-head">
+              <span class="letter" aria-hidden="true">L</span>
+              <div class="temp-group-name">Левый бойлер</div>
+            </div>
+            <div class="setting">
+              <label class="setting-label" for="in-L-day">День</label>
+              <input class="temp-slider" id="in-L-day" name="L-day" type="range" min="5" max="80" step="5" value="5" data-slider-for="L-day" aria-label="Левый бойлер, дневная уставка">
+              <output class="setting-value" id="out-L-day" for="in-L-day">5°</output>
+            </div>
+            <div class="setting">
+              <label class="setting-label" for="in-L-night">Ночь</label>
+              <input class="temp-slider" id="in-L-night" name="L-night" type="range" min="5" max="80" step="5" value="5" data-slider-for="L-night" aria-label="Левый бойлер, ночная уставка">
+              <output class="setting-value" id="out-L-night" for="in-L-night">5°</output>
+            </div>
+          </div>
+
+          <div class="temp-group">
+            <div class="temp-group-head">
+              <span class="letter" aria-hidden="true">R</span>
+              <div class="temp-group-name">Правый бойлер</div>
+            </div>
+            <div class="setting">
+              <label class="setting-label" for="in-R-day">День</label>
+              <input class="temp-slider" id="in-R-day" name="R-day" type="range" min="5" max="80" step="5" value="5" data-slider-for="R-day" aria-label="Правый бойлер, дневная уставка">
+              <output class="setting-value" id="out-R-day" for="in-R-day">5°</output>
+            </div>
+            <div class="setting">
+              <label class="setting-label" for="in-R-night">Ночь</label>
+              <input class="temp-slider" id="in-R-night" name="R-night" type="range" min="5" max="80" step="5" value="5" data-slider-for="R-night" aria-label="Правый бойлер, ночная уставка">
+              <output class="setting-value" id="out-R-night" for="in-R-night">5°</output>
+            </div>
+          </div>
+
+          <div class="temp-group">
+            <div class="temp-group-head">
+              <span class="letter" aria-hidden="true">A</span>
+              <div class="temp-group-name">Подогрев</div>
+            </div>
+            <div class="setting">
+              <label class="setting-label" for="in-A-day">День</label>
+              <input class="temp-slider" id="in-A-day" name="A-day" type="range" min="5" max="20" step="1" value="5" data-slider-for="A-day" aria-label="Подогрев, дневная уставка">
+              <output class="setting-value" id="out-A-day" for="in-A-day">5°</output>
+            </div>
+            <div class="setting">
+              <label class="setting-label" for="in-A-night">Ночь</label>
+              <input class="temp-slider" id="in-A-night" name="A-night" type="range" min="5" max="20" step="1" value="5" data-slider-for="A-night" aria-label="Подогрев, ночная уставка">
+              <output class="setting-value" id="out-A-night" for="in-A-night">5°</output>
+            </div>
+          </div>
+
+          <div class="perm-card">
+            <div class="perm-id">
+              <span class="letter" aria-hidden="true">P</span>
+              <span class="perm-name">Насос</span>
+            </div>
+            <label class="switch">
+              <span class="switch-text">Запрет</span>
+              <input type="checkbox" name="P-perm" aria-label="Запретить работу насоса">
+              <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+            </label>
+          </div>
+          <div class="perm-card">
+            <div class="perm-id">
+              <span class="letter" aria-hidden="true">C</span>
+              <span class="perm-name">Циркуляция</span>
+            </div>
+            <label class="switch">
+              <span class="switch-text">Запрет</span>
+              <input type="checkbox" name="C-perm" aria-label="Запретить работу циркуляции">
+              <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+            </label>
+          </div>
+        </div>
+        <div class="sheet-footer">
+          <p class="profile-message" id="profileSendMessage" role="alert" hidden></p>
+          <div class="actions-row">
+            <button class="btn-secondary" id="profileCancelBtn" type="button" data-close>Отмена</button>
+            <button class="btn-primary" id="profileSendBtn" type="submit" disabled>Применить</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- mqtt.js 5.18.1 (MIT), self-hosted so the app does not depend on a CDN. -->
+  <script src="./mqtt.min.js"></script>
+
+  <!-- Data exchange: protocol + MQTT transport -->
+  <script src="./data.js"></script>
+
+  <!-- User interface -->
+  <script src="./ui.js"></script>
+</body>
+</html>
