@@ -552,6 +552,14 @@
 
   // ---------- Install prompt ----------
   var installPromptEvent = null;
+  function refreshThemeColor() {
+    var old = document.querySelector('meta[name="theme-color"]');
+    if (!old || !old.parentNode) return;
+    var meta = document.createElement("meta");
+    meta.name = "theme-color";
+    meta.content = "#110d0a";
+    old.parentNode.replaceChild(meta, old);
+  }
   function initInstallPrompt() {
     var notice = $("installNotice");
     if (!notice) return;
@@ -740,6 +748,8 @@
   restore();
   bind();
   initInstallPrompt();
+  refreshThemeColor();
+  window.addEventListener("pageshow", refreshThemeColor);
   if (state.telemetry) renderTelemetry();
   updateParseNotice();
   renderDiag();
