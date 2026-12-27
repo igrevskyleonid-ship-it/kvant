@@ -504,7 +504,7 @@
       cursor: pointer;
     }
     .btn-text:focus-visible { outline: 2px solid #ffd7ad; outline-offset: 2px; }
-    .actions-row { display: grid; grid-template-columns: 1fr 1.35fr; gap: 10px; }
+    .actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
     /* ---------- Profile editor ---------- */
     .profile-hint {
