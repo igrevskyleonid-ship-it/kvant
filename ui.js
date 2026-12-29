@@ -16,6 +16,7 @@
     profile: "heating.profile.v2",
     telemetry: "heating.telemetry.v2",
     circulation: "heating.circulation.v1",
+    pumpRange: "heating.pumprange.v1",
   };
   var ESP_CLIENT_ID = "Kvant_Toilet";
   var STALE_MS = 30000;
@@ -25,6 +26,9 @@
   var CIRC_WORK_MIN = 5;
   var CIRC_WORK_MAX = 30;
   var CIRC_WORK_STEP = 5;
+  var PUMP_MIN = 2.2;
+  var PUMP_MAX = 5.0;
+  var PUMP_STEP = 0.1;
 
   // Control string order is day:night for L, R and A, then P and C.
   var PROFILES = [
@@ -54,6 +58,7 @@
     parseError: "",
     savedProfile: null,
     circulation: { periodMin: 5, workSec: 10 },
+    pumpRange: { low: 2.5, high: 4.5 },
     profileTouched: false,
     sending: false,
     toastTimer: null,
@@ -430,21 +435,34 @@
     return Math.min(max, Math.max(min, min + k * step));
   }
 
+  function renderSettingOutput(name, value, unit, withGap) {
+    var output = $("out-" + name);
+    if (!output) return;
+    output.textContent = "";
+    var number = document.createElement("span");
+    number.className = "setting-number";
+    number.textContent = String(value);
+    var unitSpan = document.createElement("span");
+    unitSpan.className = "setting-unit";
+    unitSpan.textContent = (withGap ? " " : "") + unit;
+    output.appendChild(number);
+    output.appendChild(unitSpan);
+  }
+
   function syncField(name) {
     var input = $("profileForm").elements[name];
     if (!input) return;
     var n = Number(input.value);
-    var output = $("out-" + name);
     if (name === "C-period") {
       var period = circulationPeriod(input);
-      if (output) output.textContent = period + " мин";
+      renderSettingOutput(name, period, "мин", true);
       input.setAttribute("aria-valuetext", period + " мин");
     } else if (name === "C-work") {
       var work = Number(input.value);
-      if (output) output.textContent = work + " сек";
+      renderSettingOutput(name, work, "сек", true);
       input.setAttribute("aria-valuetext", work + " сек");
-    } else if (output) {
-      output.textContent = n + "°";
+    } else {
+      renderSettingOutput(name, n, "°", false);
     }
     paintSlider(input, n);
   }
@@ -530,6 +548,79 @@
     });
   }
 
+  function snapPumpValue(value) {
+    var n = Number(value);
+    if (!isFinite(n)) n = PUMP_MIN;
+    var k = Math.round((n - PUMP_MIN) / PUMP_STEP);
+    var snapped = Math.max(PUMP_MIN, Math.min(PUMP_MAX, PUMP_MIN + k * PUMP_STEP));
+    return Number(snapped.toFixed(1));
+  }
+
+  function pumpFraction(value) {
+    return (value - PUMP_MIN) / (PUMP_MAX - PUMP_MIN);
+  }
+
+  function validPumpRange(r) {
+    if (!r || typeof r !== "object") return false;
+    var low = Number(r.low), high = Number(r.high);
+    return isFinite(low) && isFinite(high) && low <= high &&
+      Math.abs(snapPumpValue(low) - low) < 1e-6 &&
+      Math.abs(snapPumpValue(high) - high) < 1e-6;
+  }
+
+  function renderPumpRange() {
+    var lowInput = $("pumpLow"), highInput = $("pumpHigh"), range = $("pumpRange");
+    if (!lowInput || !highInput || !range) return;
+    var low = snapPumpValue(lowInput.value), high = snapPumpValue(highInput.value);
+    range.style.setProperty("--low", String(pumpFraction(low)));
+    range.style.setProperty("--high", String(pumpFraction(high)));
+    $("pumpOnValue").textContent = low.toFixed(1);
+    $("pumpOffValue").textContent = high.toFixed(1);
+    lowInput.setAttribute("aria-valuetext", low.toFixed(1) + " бар");
+    highInput.setAttribute("aria-valuetext", high.toFixed(1) + " бар");
+  }
+
+  function applyPumpRangeToForm(r) {
+    var low = snapPumpValue(r && r.low), high = snapPumpValue(r && r.high);
+    if (low > high) { var swap = low; low = high; high = swap; }
+    $("pumpLow").value = low.toFixed(1);
+    $("pumpHigh").value = high.toFixed(1);
+    renderPumpRange();
+  }
+
+  function readPumpRangeDraft() {
+    var low = snapPumpValue($("pumpLow").value), high = snapPumpValue($("pumpHigh").value);
+    return low <= high ? { low: low, high: high } : { low: high, high: low };
+  }
+
+  function savePumpRange(r) {
+    state.pumpRange = { low: r.low, high: r.high };
+    storageSet(LS.pumpRange, JSON.stringify(state.pumpRange));
+  }
+
+  function refreshPumpControls() {
+    var form = $("profileForm");
+    var pBlock = form.querySelector('input[name="P-perm"]');
+    var range = $("pumpRange"), group = $("pumpGroup");
+    if (!pBlock || !range) return;
+    var enabled = !!pBlock.checked;
+    range.classList.toggle("inactive", !enabled);
+    if (group) group.classList.toggle("pump-disabled", !enabled);
+    $("pumpLow").disabled = !enabled;
+    $("pumpHigh").disabled = !enabled;
+  }
+
+  function handlePumpInput(event) {
+    var lowInput = $("pumpLow"), highInput = $("pumpHigh");
+    if (!lowInput || !highInput) return;
+    var low = snapPumpValue(lowInput.value), high = snapPumpValue(highInput.value);
+    if (event.target === lowInput && low > high) low = high;
+    if (event.target === highInput && high < low) high = low;
+    lowInput.value = low.toFixed(1);
+    highInput.value = high.toFixed(1);
+    renderPumpRange();
+  }
+
   function fillProfileForm() {
     var form = $("profileForm");
     form.reset();
@@ -544,6 +635,7 @@
       });
     }
     applyCirculationToForm(state.circulation);
+    applyPumpRangeToForm(state.pumpRange);
   }
 
   function readProfileDraft() {
@@ -668,6 +760,7 @@
   function refreshProfileForm() {
     if (!$("profileDialog").open) return;
     refreshCirculationControls();
+    refreshPumpControls();
     var draft = readProfileDraft();
     var button = $("profileSendBtn");
     var connected = connectionReady();
@@ -766,6 +859,7 @@
     publishDraft(draft, {
       onSuccess: function () {
         saveCirculation(readCirculationDraft());
+        savePumpRange(readPumpRangeDraft());
         $("profileDialog").close();
         refreshProfileControls();
         showToast("Отправлено");
@@ -990,6 +1084,11 @@
       };
     }
 
+    var savedPumpRange = readJson(LS.pumpRange);
+    if (validPumpRange(savedPumpRange)) {
+      state.pumpRange = { low: Number(savedPumpRange.low), high: Number(savedPumpRange.high) };
+    }
+
     var savedTelemetry = readJson(LS.telemetry);
     if (savedTelemetry && savedTelemetry.raw) {
       var parsed = Proto.parseTelemetry(savedTelemetry.raw);
@@ -1057,6 +1156,10 @@
       setStatus("unconfigured");
       renderDiag();
       showToast("Сохранённый пароль удалён.");
+    });
+
+    ["pumpLow", "pumpHigh"].forEach(function (id) {
+      $(id).addEventListener("input", handlePumpInput);
     });
 
     $("profileForm").addEventListener("input", function (event) {

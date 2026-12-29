@@ -8,7 +8,7 @@
   <meta name="description" content="Автоматика дачи">
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="dark">
-  <meta name="app-version" content="v1.2">
+  <meta name="app-version" content="v1.3">
   <title>Квант</title>
 
   <link rel="manifest" href="./manifest.webmanifest">
@@ -26,8 +26,13 @@
     <header class="topbar">
       <div class="top-left">
         <div class="home-brand" id="homeBrand">
-          <span class="brand-word">Квант</span>
-          <span class="brand-version" id="headerVersion">v1.2</span>
+          <span class="brand-house" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.2 12 3.5l9 7.7"/><path d="M5.4 9.8V20h13.2V9.8"/><path d="M9.4 20v-5.7h5.2V20"/></svg>
+          </span>
+          <span class="brand-copy">
+            <span class="brand-word">Квант</span>
+            <span class="brand-version" id="headerVersion">v1.3</span>
+          </span>
         </div>
         <div class="water-heading" id="subpageHeading" hidden>
           <button class="back-btn" id="backBtn" type="button" aria-label="Назад на главную" title="На главную">
@@ -398,15 +403,30 @@
             </div>
           </div>
 
-          <div class="perm-card">
-            <div class="perm-id">
+          <div class="temp-group pump-group" id="pumpGroup">
+            <div class="temp-group-head">
               <span class="letter" aria-hidden="true">P</span>
-              <span class="perm-name">Насос</span>
+              <div class="temp-group-name">Насос</div>
+              <label class="switch header-switch">
+                <input type="checkbox" name="P-perm" aria-label="Разрешить работу насоса">
+                <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+              </label>
             </div>
-            <label class="switch header-switch">
-              <input type="checkbox" name="P-perm" aria-label="Разрешить работу насоса">
-              <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
-            </label>
+            <div class="pump-range-row">
+              <div class="pump-side">
+                <span class="pump-caption">давление включения</span>
+                <span class="pump-value"><span id="pumpOnValue">2.5</span><span class="pump-unit"> бар</span></span>
+              </div>
+              <div class="pump-range inactive" id="pumpRange">
+                <div class="pump-track"><span class="pump-band" id="pumpBand"></span></div>
+                <input class="pump-input" id="pumpLow" name="P-low" type="range" min="2.2" max="5.0" step="0.1" value="2.5" aria-label="Давление включения насоса" disabled>
+                <input class="pump-input" id="pumpHigh" name="P-high" type="range" min="2.2" max="5.0" step="0.1" value="4.5" aria-label="Давление выключения насоса" disabled>
+              </div>
+              <div class="pump-side pump-side-right">
+                <span class="pump-caption">давление выключения</span>
+                <span class="pump-value"><span id="pumpOffValue">4.5</span><span class="pump-unit"> бар</span></span>
+              </div>
+            </div>
           </div>
         </div>
         <div class="sheet-footer">
