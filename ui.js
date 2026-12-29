@@ -118,6 +118,10 @@
     if (value == null || !isFinite(value)) return "—";
     return Number(value).toFixed(2);
   }
+  function fmtPressureTarget(value) {
+    if (value == null || !isFinite(value)) return "—";
+    return Number(value).toFixed(1);
+  }
   function ago(ms) {
     var sec = Math.max(0, Math.floor(ms / 1000));
     if (sec < 5) return "только что";
@@ -359,11 +363,11 @@
 
     setChip("P-state", stateMeta(d.P.state, "P"));
     setText("P-actual", fmtPressure(d.P.actual));
-    setText("P-low", fmtPressure(d.P.low));
-    setText("P-high", fmtPressure(d.P.high));
+    setText("P-low", fmtPressureTarget(d.P.low));
+    setText("P-high", fmtPressureTarget(d.P.high));
     setText("home-P-actual", fmtPressure(d.P.actual));
-    setText("home-P-low", fmtPressure(d.P.low));
-    setText("home-P-high", fmtPressure(d.P.high));
+    setText("home-P-low", fmtPressureTarget(d.P.low));
+    setText("home-P-high", fmtPressureTarget(d.P.high));
     setIndicator("home-P-ind", d.P.state);
 
     setChip("C-state", stateMeta(d.C.state, "C"));
@@ -463,8 +467,8 @@
     });
     var form = $("profileForm");
     if (allPermissions !== false) {
-      form.querySelector('input[name="P-perm"]').checked = !p.P;
-      form.querySelector('input[name="C-perm"]').checked = !p.C;
+      form.querySelector('input[name="P-perm"]').checked = p.P;
+      form.querySelector('input[name="C-perm"]').checked = p.C;
     }
   }
 
@@ -514,6 +518,18 @@
     storageSet(LS.circulation, JSON.stringify(state.circulation));
   }
 
+  function refreshCirculationControls() {
+    var form = $("profileForm");
+    var cBlock = form.querySelector('input[name="C-perm"]');
+    var group = $("circulationGroup");
+    if (!cBlock || !group) return;
+    var enabled = !!cBlock.checked;
+    group.classList.toggle("circulation-disabled", !enabled);
+    group.querySelectorAll(".temp-slider").forEach(function (slider) {
+      slider.disabled = !enabled;
+    });
+  }
+
   function fillProfileForm() {
     var form = $("profileForm");
     form.reset();
@@ -543,8 +559,8 @@
       L: { day: values["L-day"], night: values["L-night"] },
       R: { day: values["R-day"], night: values["R-night"] },
       A: { day: values["A-day"], night: values["A-night"] },
-      P: !pBlock.checked,
-      C: !cBlock.checked,
+      P: pBlock.checked,
+      C: cBlock.checked,
     };
   }
 
@@ -651,6 +667,7 @@
 
   function refreshProfileForm() {
     if (!$("profileDialog").open) return;
+    refreshCirculationControls();
     var draft = readProfileDraft();
     var button = $("profileSendBtn");
     var connected = connectionReady();

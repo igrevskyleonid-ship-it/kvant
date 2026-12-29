@@ -8,7 +8,7 @@
   <meta name="description" content="Автоматика дачи">
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="dark">
-  <meta name="app-version" content="v1.1">
+  <meta name="app-version" content="v1.2">
   <title>Квант</title>
 
   <link rel="manifest" href="./manifest.webmanifest">
@@ -27,7 +27,7 @@
       <div class="top-left">
         <div class="home-brand" id="homeBrand">
           <span class="brand-word">Квант</span>
-          <span class="brand-version" id="headerVersion">v1.1</span>
+          <span class="brand-version" id="headerVersion">v1.2</span>
         </div>
         <div class="water-heading" id="subpageHeading" hidden>
           <button class="back-btn" id="backBtn" type="button" aria-label="Назад на главную" title="На главную">
@@ -65,15 +65,15 @@
             <span class="home-metrics">
               <span class="home-metric">
                 <span class="home-reading"><span id="home-L-temp">—</span><span class="home-unit" id="home-L-unit">°C</span></span>
-                <span class="home-target"><span id="home-L-target">—</span>°C</span>
+                <span class="home-target"><span id="home-L-target">—</span><span class="home-target-unit"> °C</span></span>
               </span>
               <span class="home-metric">
                 <span class="home-reading"><span id="home-R-temp">—</span><span class="home-unit" id="home-R-unit">°C</span></span>
-                <span class="home-target"><span id="home-R-target">—</span>°C</span>
+                <span class="home-target"><span id="home-R-target">—</span><span class="home-target-unit"> °C</span></span>
               </span>
               <span class="home-metric home-metric-pressure">
                 <span class="home-reading"><span id="home-P-actual">—</span><span class="home-unit">бар</span></span>
-                <span class="home-target"><span id="home-P-low">—</span> / <span id="home-P-high">—</span> бар</span>
+                <span class="home-target"><span id="home-P-low">—</span> / <span id="home-P-high">—</span><span class="home-target-unit"> бар</span></span>
               </span>
               <span class="home-indicators home-indicators-left" aria-label="Левый бойлер">
                 <span class="stage ind" id="home-L-ind-0" data-state="none" title="Левый бойлер, ступень 1">1</span>
@@ -101,11 +101,11 @@
             <span class="home-metrics home-metrics-heat">
               <span class="home-metric">
                 <span class="home-reading"><span id="home-heat-temp">—</span><span class="home-unit" id="home-heat-unit">°C</span></span>
-                <span class="home-target"><span id="home-heat-target">—</span>°C</span>
+                <span class="home-target"><span id="home-heat-target">—</span><span class="home-target-unit"> °C</span></span>
               </span>
-              <span class="home-metric">
+              <span class="home-metric home-metric-power">
                 <span class="home-reading"><span id="home-heat-power">—</span><span class="home-unit">кВт</span></span>
-                <span class="home-target"><span id="home-heat-limit">—</span> кВт</span>
+                <span class="home-target"><span id="home-heat-limit">—</span><span class="home-target-unit"> кВт</span></span>
               </span>
             </span>
 
@@ -154,7 +154,7 @@
                 <div class="big-temp"><span id="L-temp">—</span><span class="unit" id="L-unit">°C</span></div>
                 <div class="target-block">
                   <span class="target-label">уставка</span>
-                  <span class="target-value"><span id="L-target">—</span>°</span>
+                  <span class="target-value"><span id="L-target">—</span><span class="target-unit">°</span></span>
                 </div>
               </div>
               <div class="stages" aria-label="Ступени нагрева">
@@ -174,7 +174,7 @@
                 <div class="big-temp"><span id="R-temp">—</span><span class="unit" id="R-unit">°C</span></div>
                 <div class="target-block">
                   <span class="target-label">уставка</span>
-                  <span class="target-value"><span id="R-target">—</span>°</span>
+                  <span class="target-value"><span id="R-target">—</span><span class="target-unit">°</span></span>
                 </div>
               </div>
               <div class="stages" aria-label="Ступени нагрева">
@@ -195,7 +195,7 @@
               <div class="big-temp"><span id="P-actual">—</span><span class="unit">бар</span></div>
               <div class="target-block">
                 <span class="target-label">уставка</span>
-                <span class="target-value"><span id="P-low">—</span> / <span id="P-high">—</span> бар</span>
+                <span class="target-value"><span id="P-low">—</span> / <span id="P-high">—</span><span class="target-unit"> бар</span></span>
               </div>
             </div>
             <div class="card-bottom"><span class="state-chip" id="P-state" data-kind="none">—</span></div>
@@ -213,7 +213,7 @@
                 <div class="big-temp"><span id="A-temp">—</span><span class="unit" id="A-unit">°C</span></div>
                 <div class="target-block">
                   <span class="target-label">уставка</span>
-                  <span class="target-value"><span id="A-target">—</span>°</span>
+                  <span class="target-value"><span id="A-target">—</span><span class="target-unit">°</span></span>
                 </div>
               </div>
               <div class="card-bottom"><span class="state-chip" id="A-state" data-kind="none">—</span></div>
@@ -230,7 +230,7 @@
                 <div class="big-temp"><span id="C-period">—</span><span class="unit">мин</span></div>
                 <div class="target-block">
                   <span class="target-label">работа</span>
-                  <span class="target-value"><span id="C-work">—</span> сек</span>
+                  <span class="target-value"><span id="C-work">—</span><span class="target-unit"> сек</span></span>
                 </div>
               </div>
               <div class="card-bottom"><span class="state-chip" id="C-state" data-kind="none">—</span></div>
@@ -381,6 +381,10 @@
             <div class="temp-group-head">
               <span class="letter" aria-hidden="true">C</span>
               <div class="temp-group-name">Циркуляция</div>
+              <label class="switch header-switch">
+                <input type="checkbox" name="C-perm" aria-label="Разрешить работу циркуляции">
+                <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+              </label>
             </div>
             <div class="setting setting-circulation">
               <label class="setting-label" for="in-C-period">Период</label>
@@ -399,20 +403,8 @@
               <span class="letter" aria-hidden="true">P</span>
               <span class="perm-name">Насос</span>
             </div>
-            <label class="switch">
-              <span class="switch-text">Запрет</span>
-              <input type="checkbox" name="P-perm" aria-label="Запретить работу насоса">
-              <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
-            </label>
-          </div>
-          <div class="perm-card">
-            <div class="perm-id">
-              <span class="letter" aria-hidden="true">C</span>
-              <span class="perm-name">Циркуляция</span>
-            </div>
-            <label class="switch">
-              <span class="switch-text">Запрет</span>
-              <input type="checkbox" name="C-perm" aria-label="Запретить работу циркуляции">
+            <label class="switch header-switch">
+              <input type="checkbox" name="P-perm" aria-label="Разрешить работу насоса">
               <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
             </label>
           </div>
