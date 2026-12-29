@@ -1071,18 +1071,17 @@
       color: var(--text);
     }
 
-    /* On the water page the connection indicator is just a dot. */
-    .app[data-view="water"] #connText { display: none; }
-    .app[data-view="water"] .top-actions .conn {
+    /* On the water/heating pages the connection button is a framed dot. */
+    .app:not([data-view="home"]) #connText { display: none; }
+    .app:not([data-view="home"]) .top-actions .conn {
       width: 40px;
       height: 40px;
       padding: 0;
       gap: 0;
       justify-content: center;
-      border-color: transparent;
-      background: transparent;
+      border-radius: 9px;
     }
-    .app[data-view="water"] .conn .conn-dot { width: 9px; height: 9px; opacity: 1; }
+    .app:not([data-view="home"]) .conn .conn-dot { width: 9px; height: 9px; opacity: 1; }
 
     /* Connected for more than 30 seconds without fresh telemetry: yellow pill. */
     .conn[data-kind="ok"][data-stale="true"] {
@@ -1267,4 +1266,150 @@
       .home-indicators .ind { width: 24px; height: 24px; font-size: 11px; }
       .home-indicators .ind-word { width: auto; padding: 0 8px; font-size: 9.5px; }
       .page-title { font-size: 16px; }
+    }
+
+    /* ---------- v1.1: column-aligned main widgets, custom profile menu, circulation ---------- */
+    .brand-word {
+      font-size: 17px;
+      font-weight: 650;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+      text-transform: none;
+      color: var(--text);
+    }
+
+    .home-widgets {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-auto-rows: 1fr;
+      gap: 12px;
+    }
+    .home-card-head { justify-content: space-between; gap: 12px; }
+    .home-title,
+    .home-profile {
+      font-size: clamp(11.5px, 3.3vw, 13px);
+      line-height: 1.25;
+      font-weight: 650;
+      letter-spacing: -0.005em;
+    }
+    .home-title { flex: 0 0 auto; color: #d8c1a7; white-space: nowrap; }
+    .home-profile { color: var(--text); }
+    .heating-card .home-profile { color: var(--text); font-weight: 650; }
+
+    .home-metrics {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+      column-gap: 8px;
+      row-gap: 0;
+      align-items: start;
+    }
+    .home-metrics-heat { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+    .home-metric { gap: 6px; }
+    .home-metric-pressure { align-items: flex-end; text-align: right; }
+    .home-reading { font-size: clamp(26px, 8.6vw, 38px); }
+    .home-unit { font-size: 12px; line-height: 1; }
+    .home-target {
+      color: #ffd6a8;
+      font-size: 14px;
+      line-height: 1.25;
+      font-weight: 650;
+      letter-spacing: 0;
+      white-space: nowrap;
+    }
+    .home-target span { color: inherit; font-weight: inherit; }
+
+    .home-metrics > .home-indicators {
+      margin-top: 15px;
+      flex-wrap: nowrap;
+      gap: 3px;
+    }
+    .home-indicators-left { grid-column: 1; grid-row: 2; justify-content: flex-start; }
+    .home-indicators-right { grid-column: 2; grid-row: 2; justify-content: flex-start; }
+    .home-indicators-aux { grid-column: 3; grid-row: 2; justify-content: flex-end; }
+
+    .dashboard .card .target-block { gap: 5px; }
+
+    .profile-picker { position: relative; flex: 1 1 auto; min-width: 0; }
+    .profile-trigger {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+      height: 44px;
+      padding: 0 38px 0 13px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--text);
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.2;
+      text-align: left;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    .profile-trigger:focus,
+    .profile-trigger:focus-visible {
+      outline: none;
+      border-color: var(--line);
+      background: rgba(255, 255, 255, 0.045);
+    }
+    .profile-trigger:disabled { opacity: 0.5; cursor: not-allowed; }
+    .profile-trigger-label {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .profile-picker[data-empty="true"] .profile-trigger-label { color: var(--muted); }
+    .profile-picker.open .select-arrow { transform: translateY(-50%) rotate(180deg); }
+    .profile-menu {
+      position: absolute;
+      z-index: 30;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 5px;
+      border: 1px solid var(--line-strong);
+      border-radius: 9px;
+      background: linear-gradient(180deg, #251c15, #1a130e);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+    }
+    .profile-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 11px 12px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 13.5px;
+      line-height: 1.25;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+    .profile-option:focus,
+    .profile-option:focus-visible { outline: none; background: rgba(255, 149, 64, 0.1); }
+    .profile-option:hover { background: rgba(255, 149, 64, 0.1); }
+    .profile-option[aria-selected="true"] {
+      color: #ffd8af;
+      background: rgba(255, 149, 64, 0.16);
+      box-shadow: inset 0 0 0 1px rgba(255, 164, 92, 0.25);
+    }
+    .profile-option[aria-selected="true"]::after { content: "✓"; font-size: 12px; color: #ffd8af; }
+
+    .setting.setting-circulation { grid-template-columns: 46px minmax(0, 1fr) 64px; }
+    .setting-circulation .setting-label { white-space: nowrap; }
+
+    @media (max-width: 350px) {
+      .home-metrics { column-gap: 5px; }
     }

@@ -15,11 +15,16 @@
     conn: "heating.conn.v2",
     profile: "heating.profile.v2",
     telemetry: "heating.telemetry.v2",
+    circulation: "heating.circulation.v1",
   };
   var ESP_CLIENT_ID = "Kvant_Toilet";
   var STALE_MS = 30000;
   var PROFILE_FIELDS = ["L-day", "L-night", "R-day", "R-night", "A-day", "A-night"];
   var BOILER_STAGE_NAMES = ["0.7 кВт", "1.3 кВт"];
+  var CIRC_PERIOD_VALUES = [5, 10, 30, 60, 90, 120];
+  var CIRC_WORK_MIN = 5;
+  var CIRC_WORK_MAX = 30;
+  var CIRC_WORK_STEP = 5;
 
   // Control string order is day:night for L, R and A, then P and C.
   var PROFILES = [
@@ -48,6 +53,7 @@
     telemetryAt: 0,
     parseError: "",
     savedProfile: null,
+    circulation: { periodMin: 5, workSec: 10 },
     profileTouched: false,
     sending: false,
     toastTimer: null,
@@ -107,6 +113,10 @@
   function fmt(value) {
     if (value == null || !isFinite(value)) return "—";
     return String(value);
+  }
+  function fmtPressure(value) {
+    if (value == null || !isFinite(value)) return "—";
+    return Number(value).toFixed(2);
   }
   function ago(ms) {
     var sec = Math.max(0, Math.floor(ms / 1000));
@@ -348,12 +358,12 @@
     });
 
     setChip("P-state", stateMeta(d.P.state, "P"));
-    setText("P-actual", fmt(d.P.actual));
-    setText("P-low", fmt(d.P.low));
-    setText("P-high", fmt(d.P.high));
-    setText("home-P-actual", fmt(d.P.actual));
-    setText("home-P-low", fmt(d.P.low));
-    setText("home-P-high", fmt(d.P.high));
+    setText("P-actual", fmtPressure(d.P.actual));
+    setText("P-low", fmtPressure(d.P.low));
+    setText("P-high", fmtPressure(d.P.high));
+    setText("home-P-actual", fmtPressure(d.P.actual));
+    setText("home-P-low", fmtPressure(d.P.low));
+    setText("home-P-high", fmtPressure(d.P.high));
     setIndicator("home-P-ind", d.P.state);
 
     setChip("C-state", stateMeta(d.C.state, "C"));
@@ -421,7 +431,17 @@
     if (!input) return;
     var n = Number(input.value);
     var output = $("out-" + name);
-    if (output) output.textContent = n + "°";
+    if (name === "C-period") {
+      var period = circulationPeriod(input);
+      if (output) output.textContent = period + " мин";
+      input.setAttribute("aria-valuetext", period + " мин");
+    } else if (name === "C-work") {
+      var work = Number(input.value);
+      if (output) output.textContent = work + " сек";
+      input.setAttribute("aria-valuetext", work + " сек");
+    } else if (output) {
+      output.textContent = n + "°";
+    }
     paintSlider(input, n);
   }
 
@@ -448,6 +468,52 @@
     }
   }
 
+  function circulationPeriod(input) {
+    var index = Number(input.value);
+    if (!isFinite(index)) index = 0;
+    index = Math.max(0, Math.min(CIRC_PERIOD_VALUES.length - 1, Math.round(index)));
+    return CIRC_PERIOD_VALUES[index];
+  }
+
+  function circulationPeriodIndex(value) {
+    return CIRC_PERIOD_VALUES.indexOf(Number(value));
+  }
+
+  function circulationWorkValue(value) {
+    var n = Number(value);
+    if (!isFinite(n)) return CIRC_WORK_MIN;
+    var k = Math.round((n - CIRC_WORK_MIN) / CIRC_WORK_STEP);
+    return Math.max(CIRC_WORK_MIN, Math.min(CIRC_WORK_MAX, CIRC_WORK_MIN + k * CIRC_WORK_STEP));
+  }
+
+  function validCirculation(value) {
+    return !!value &&
+      circulationPeriodIndex(value.periodMin) >= 0 &&
+      circulationWorkValue(value.workSec) === Number(value.workSec);
+  }
+
+  function readCirculationDraft() {
+    var form = $("profileForm");
+    return {
+      periodMin: circulationPeriod(form.elements["C-period"]),
+      workSec: circulationWorkValue(form.elements["C-work"].value),
+    };
+  }
+
+  function applyCirculationToForm(c) {
+    var form = $("profileForm");
+    var periodIndex = circulationPeriodIndex(c && c.periodMin);
+    form.elements["C-period"].value = String(periodIndex >= 0 ? periodIndex : 0);
+    form.elements["C-work"].value = String(circulationWorkValue(c && c.workSec));
+    syncField("C-period");
+    syncField("C-work");
+  }
+
+  function saveCirculation(c) {
+    state.circulation = { periodMin: c.periodMin, workSec: c.workSec };
+    storageSet(LS.circulation, JSON.stringify(state.circulation));
+  }
+
   function fillProfileForm() {
     var form = $("profileForm");
     form.reset();
@@ -461,6 +527,7 @@
         syncField(name);
       });
     }
+    applyCirculationToForm(state.circulation);
   }
 
   function readProfileDraft() {
@@ -499,25 +566,68 @@
 
   function savedProfileName() {
     var saved = state.savedProfile;
-    if (!saved) return "Профиль не выбран";
+    if (!saved) return "Выберите профиль";
     var id = matchingPreset(saved);
     return id ? presetById(id).name : "Ручной выбор";
   }
 
   function renderProfileLabels() {
     var id = state.savedProfile ? matchingPreset(state.savedProfile) : "";
-    $("homeProfileName").textContent = savedProfileName();
-    var select = $("profileSelect");
-    if (!select) return;
-    var custom = select.querySelector('option[value="custom"]');
-    if (custom) custom.hidden = !(state.savedProfile && !id);
-    select.value = state.savedProfile ? (id || "custom") : "";
+    var name = savedProfileName();
+    $("homeProfileName").textContent = name;
+    var triggerLabel = $("profileTriggerLabel");
+    if (triggerLabel) triggerLabel.textContent = name;
+    var picker = $("profilePicker");
+    if (picker) picker.dataset.empty = state.savedProfile ? "false" : "true";
+    document.querySelectorAll("#profileMenu .profile-option").forEach(function (option) {
+      option.setAttribute("aria-selected", option.dataset.preset === id ? "true" : "false");
+    });
   }
 
   function refreshProfileControls() {
-    var select = $("profileSelect");
-    if (select) select.disabled = state.sending || !connectionReady();
+    var trigger = $("profileTrigger");
+    if (trigger) trigger.disabled = state.sending || !connectionReady();
+    if (state.sending || !connectionReady()) closeProfileMenu(false);
     refreshProfileForm();
+  }
+
+  function profileMenuOpen() {
+    var menu = $("profileMenu");
+    return !!menu && !menu.hidden;
+  }
+
+  function closeProfileMenu(focusTrigger) {
+    var menu = $("profileMenu"), trigger = $("profileTrigger"), picker = $("profilePicker");
+    if (!menu || !trigger) return;
+    menu.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+    if (picker) picker.classList.remove("open");
+    if (focusTrigger) trigger.focus({ preventScroll: true });
+  }
+
+  function openProfileMenu() {
+    var menu = $("profileMenu"), trigger = $("profileTrigger");
+    if (!menu || !trigger || trigger.disabled) return;
+    menu.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    $("profilePicker").classList.add("open");
+    var selected = menu.querySelector('.profile-option[aria-selected="true"]');
+    var option = selected || menu.querySelector(".profile-option");
+    if (option) option.focus({ preventScroll: true });
+  }
+
+  function toggleProfileMenu() {
+    if (profileMenuOpen()) closeProfileMenu(true);
+    else openProfileMenu();
+  }
+
+  function moveProfileFocus(delta) {
+    var options = Array.prototype.slice.call(document.querySelectorAll("#profileMenu .profile-option"));
+    if (!options.length) return;
+    var index = options.indexOf(document.activeElement);
+    if (index < 0) index = delta > 0 ? -1 : options.length;
+    var next = (index + delta + options.length) % options.length;
+    options[next].focus({ preventScroll: true });
   }
 
   function markPresetActive(draft) {
@@ -638,6 +748,7 @@
     }
     publishDraft(draft, {
       onSuccess: function () {
+        saveCirculation(readCirculationDraft());
         $("profileDialog").close();
         refreshProfileControls();
         showToast("Отправлено");
@@ -649,19 +760,20 @@
     });
   }
 
-  // Choosing a profile in the dropdown applies it immediately, without the
-  // gear dialog. On failure the dropdown returns to the remembered profile.
-  function applyProfileFromSelect() {
-    var select = $("profileSelect");
-    if (!select) return;
-    var preset = presetById(select.value);
-    if (!preset) { renderProfileLabels(); return; }
+  // Choosing a profile in the custom menu applies it immediately, without
+  // the gear dialog. On failure the trigger returns to the remembered profile.
+  function applyProfileFromPreset(id) {
+    var preset = presetById(id);
+    if (!preset) return;
+    closeProfileMenu(true);
     if (state.sending) { renderProfileLabels(); return; }
     if (!connectionReady()) {
       renderProfileLabels();
       showToast("Нет связи с брокером");
       return;
     }
+    $("profileTriggerLabel").textContent = preset.name;
+    $("profilePicker").dataset.empty = "false";
     publishDraft(preset.profile, {
       onSuccess: function () { showToast("Отправлено"); },
       onFailure: function (message) {
@@ -785,17 +897,22 @@
 
   // ---------- Views ----------
   function viewFromLocation() {
-    return window.location.hash === "#/water" ? "water" : "home";
+    if (window.location.hash === "#/water") return "water";
+    if (window.location.hash === "#/heating") return "heating";
+    return "home";
   }
 
   function setView(view) {
-    var water = view === "water";
-    $("homeView").hidden = water;
-    $("waterView").hidden = !water;
-    $("homeBrand").hidden = water;
-    $("waterHeading").hidden = !water;
+    var isHome = view === "home";
+    $("homeView").hidden = !isHome;
+    $("waterView").hidden = view !== "water";
+    $("heatingView").hidden = view !== "heating";
+    $("homeBrand").hidden = !isHome;
+    $("subpageHeading").hidden = isHome;
+    $("subpageTitle").textContent = view === "heating" ? "Отопление" : "Водоснабжение";
     $("app").dataset.view = view;
-    document.title = water ? "Водоснабжение — Квант" : "Квант";
+    document.title = view === "water" ? "Водоснабжение — Квант" : view === "heating" ? "Отопление — Квант" : "Квант";
+    closeProfileMenu(false);
     window.scrollTo(0, 0);
     renderProfileLabels();
     refreshProfileControls();
@@ -806,6 +923,12 @@
     if (viewFromLocation() === "water") return;
     window.history.pushState({ kvantView: "water", fromHome: true }, "", "#/water");
     setView("water");
+  }
+
+  function openHeating() {
+    if (viewFromLocation() === "heating") return;
+    window.history.pushState({ kvantView: "heating", fromHome: true }, "", "#/heating");
+    setView("heating");
   }
 
   function goHomeBack() {
@@ -820,11 +943,12 @@
   function syncViewFromLocation() {
     var view = viewFromLocation();
     var stateValue = window.history.state;
+    var hash = view === "water" ? "#/water" : view === "heating" ? "#/heating" : "#/";
     if (!stateValue || stateValue.kvantView !== view) {
       window.history.replaceState(
         { kvantView: view, fromHome: false },
         "",
-        window.location.pathname + window.location.search + (view === "water" ? "#/water" : "#/")
+        window.location.pathname + window.location.search + hash
       );
     }
     setView(view);
@@ -839,6 +963,14 @@
     var savedProfile = readJson(LS.profile);
     if (savedProfile && Proto.validateProfile(savedProfile).ok) {
       state.savedProfile = savedProfile;
+    }
+
+    var savedCirculation = readJson(LS.circulation);
+    if (validCirculation(savedCirculation)) {
+      state.circulation = {
+        periodMin: Number(savedCirculation.periodMin),
+        workSec: Number(savedCirculation.workSec),
+      };
     }
 
     var savedTelemetry = readJson(LS.telemetry);
@@ -856,9 +988,40 @@
     $("connPill").addEventListener("click", openConnDialog);
     $("noticeBtn").addEventListener("click", openConnDialog);
     $("openWaterBtn").addEventListener("click", openWater);
+    $("openHeatingBtn").addEventListener("click", openHeating);
     $("backBtn").addEventListener("click", goHomeBack);
     $("openProfileBtn").addEventListener("click", openProfileDialog);
-    $("profileSelect").addEventListener("change", applyProfileFromSelect);
+    $("profileTrigger").addEventListener("click", toggleProfileMenu);
+    $("profileTrigger").addEventListener("keydown", function (event) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        if (!profileMenuOpen()) openProfileMenu();
+      }
+    });
+    $("profileMenu").addEventListener("click", function (event) {
+      var option = event.target.closest(".profile-option");
+      if (!option) return;
+      applyProfileFromPreset(option.dataset.preset);
+    });
+    $("profileMenu").addEventListener("keydown", function (event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeProfileMenu(true);
+      } else if (event.key === "ArrowDown") {
+        event.preventDefault();
+        moveProfileFocus(1);
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        moveProfileFocus(-1);
+      } else if (event.key === "Home" || event.key === "End") {
+        event.preventDefault();
+        var options = Array.prototype.slice.call(document.querySelectorAll("#profileMenu .profile-option"));
+        if (options.length) options[event.key === "Home" ? 0 : options.length - 1].focus({ preventScroll: true });
+      }
+    });
+    document.addEventListener("click", function (event) {
+      if (!$("profilePicker").contains(event.target)) closeProfileMenu(false);
+    });
     window.addEventListener("popstate", syncViewFromLocation);
     window.addEventListener("hashchange", syncViewFromLocation);
 
@@ -961,6 +1124,9 @@
     setStatusForTest: function (status) { setStatus(status); },
     openProfileForTest: openProfileDialog,
     openWaterForTest: openWater,
+    openHeatingForTest: openHeating,
+    openProfileMenuForTest: openProfileMenu,
+    closeProfileMenuForTest: closeProfileMenu,
     goHomeForTest: goHomeBack,
     tickForTest: tickAge,
     renderProfileLabels: renderProfileLabels,
