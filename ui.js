@@ -17,6 +17,7 @@
     telemetry: "heating.telemetry.v2",
   };
   var ESP_CLIENT_ID = "Kvant_Toilet";
+  var STALE_MS = 30000;
   var PROFILE_FIELDS = ["L-day", "L-night", "R-day", "R-night", "A-day", "A-night"];
   var BOILER_STAGE_NAMES = ["0.7 кВт", "1.3 кВт"];
 
@@ -154,6 +155,7 @@
 
     pill.dataset.kind = kind;
     text.textContent = label;
+    updateStaleUi();
 
     if (state.status === "connected") {
       notice.hidden = true;
@@ -170,18 +172,43 @@
         errorBox.textContent = errorText(state.lastError);
       }
     }
-    refreshProfileForm();
+    refreshProfileControls();
+  }
+
+  function connectionReady() {
+    return state.status === "connected" && !!state.client;
+  }
+
+  function telemetryIsStale(now) {
+    return state.status === "connected" && (!state.telemetryAt || now - state.telemetryAt > STALE_MS);
+  }
+
+  function updateStaleUi() {
+    var pill = $("connPill");
+    if (!pill) return;
+    var stale = telemetryIsStale(Date.now());
+    pill.dataset.stale = stale ? "true" : "false";
+    if (state.status === "connected" && stale) {
+      pill.title = state.telemetryAt
+        ? "Данные устарели: последние получены " + ago(Date.now() - state.telemetryAt)
+        : "Данные ещё не получены";
+    } else {
+      pill.title = "Настройки подключения";
+    }
   }
 
   function renderDiag() {
-    var c = state.conn;
-    $("diagUrl").textContent = c.url || "—";
-    $("diagUser").textContent = c.username || "—";
-    $("diagClientId").textContent = c.clientId || "—";
-    $("diagDataTopic").textContent = c.telemetryTopic || "—";
-    $("diagCtrlTopic").textContent = c.controlTopic || "—";
+    if (!$("diagStatus")) return;
+    var statusText = "Не подключено";
+    if (state.status === "connected") statusText = "В сети";
+    else if (state.status === "connecting" || state.status === "reconnecting") statusText = "Подключение…";
+    else if (state.status === "offline") statusText = "Нет связи";
+    else if (state.status === "error") statusText = "Ошибка: " + (errorText(state.lastError) || "Ошибка подключения.");
+    $("diagStatus").textContent = statusText;
     $("diagUpdated").textContent = state.telemetryAt ? ago(Date.now() - state.telemetryAt) : "ещё не было";
-    $("diagRaw").textContent = state.telemetryRaw || "Строка телеметрии ещё не получена.";
+    $("diagRaw").textContent = state.parseError
+      ? (state.parseRaw || "Строка не распознана: " + state.parseError)
+      : (state.telemetryRaw || "Строка телеметрии ещё не получена.");
   }
 
   function setStatus(status) {
@@ -281,6 +308,16 @@
     el.dataset.state = meta.kind;
   }
   function setText(id, text) { $(id).textContent = text; }
+  function indicatorState(symbol) {
+    if (symbol === "+") return "on";
+    if (symbol === "x") return "blocked";
+    if (symbol === "-") return "off";
+    return "none";
+  }
+  function setIndicator(id, symbol) {
+    var el = $(id);
+    if (el) el.dataset.state = indicatorState(symbol);
+  }
   function setTempUnit(id, hasError) {
     var unit = $(id);
     unit.textContent = hasError ? "Е" : "°C";
@@ -297,6 +334,11 @@
       setText(key + "-temp", fmt(b.temp));
       setText(key + "-target", fmt(b.setpoint));
       setTempUnit(key + "-unit", b.tempError);
+      setText("home-" + key + "-temp", fmt(b.temp));
+      setText("home-" + key + "-target", fmt(b.setpoint));
+      setTempUnit("home-" + key + "-unit", b.tempError);
+      setIndicator("home-" + key + "-ind-0", b.stages[0]);
+      setIndicator("home-" + key + "-ind-1", b.stages[1]);
       setChip(key + "-stage-0", {
         text: BOILER_STAGE_NAMES[0], kind: b.stages[0] === "+" ? "on" : b.stages[0] === "x" ? "blocked" : "off",
       });
@@ -309,18 +351,25 @@
     setText("P-actual", fmt(d.P.actual));
     setText("P-low", fmt(d.P.low));
     setText("P-high", fmt(d.P.high));
+    setText("home-P-actual", fmt(d.P.actual));
+    setText("home-P-low", fmt(d.P.low));
+    setText("home-P-high", fmt(d.P.high));
+    setIndicator("home-P-ind", d.P.state);
 
     setChip("C-state", stateMeta(d.C.state, "C"));
     setText("C-work", fmt(d.C.workSec));
     setText("C-period", fmt(d.C.periodMin));
+    setIndicator("home-C-ind", d.C.state);
 
     setChip("A-state", stateMeta(d.A.state, "A"));
     setText("A-temp", fmt(d.A.temp));
     setText("A-target", fmt(d.A.setpoint));
     setTempUnit("A-unit", d.A.tempError);
+    setIndicator("home-A-ind", d.A.state);
   }
 
   function tickAge() {
+    updateStaleUi();
     var el = $("updatedAt");
     if (!state.telemetryAt) {
       el.textContent = state.status === "connected" ? "Подключено. Ждём телеметрию…" : "Данные ещё не получены";
@@ -329,7 +378,7 @@
       return;
     }
     var ms = Date.now() - state.telemetryAt;
-    var stale = ms > 120000;
+    var stale = ms > STALE_MS;
     var time = new Date(state.telemetryAt).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     el.textContent = "Данные: " + ago(ms) + " · " + time + (stale ? " · устарели" : "");
     el.dataset.stale = stale ? "true" : "false";
@@ -441,6 +490,36 @@
     return "";
   }
 
+  function presetById(id) {
+    for (var i = 0; i < PROFILES.length; i += 1) {
+      if (PROFILES[i].id === id) return PROFILES[i];
+    }
+    return null;
+  }
+
+  function savedProfileName() {
+    var saved = state.savedProfile;
+    if (!saved) return "Профиль не выбран";
+    var id = matchingPreset(saved);
+    return id ? presetById(id).name : "Ручной выбор";
+  }
+
+  function renderProfileLabels() {
+    var id = state.savedProfile ? matchingPreset(state.savedProfile) : "";
+    $("homeProfileName").textContent = savedProfileName();
+    var select = $("profileSelect");
+    if (!select) return;
+    var custom = select.querySelector('option[value="custom"]');
+    if (custom) custom.hidden = !(state.savedProfile && !id);
+    select.value = state.savedProfile ? (id || "custom") : "";
+  }
+
+  function refreshProfileControls() {
+    var select = $("profileSelect");
+    if (select) select.disabled = state.sending || !connectionReady();
+    refreshProfileForm();
+  }
+
   function markPresetActive(draft) {
     var active = matchingPreset(draft);
     document.querySelectorAll("#profilePresets .preset").forEach(function (button) {
@@ -464,7 +543,7 @@
     if (!$("profileDialog").open) return;
     var draft = readProfileDraft();
     var button = $("profileSendBtn");
-    var connected = state.status === "connected" && !!state.client;
+    var connected = connectionReady();
     var mayApply = !!state.savedProfile || state.profileTouched;
     markPresetActive(draft);
     button.disabled = !(draft && connected && mayApply) || state.sending;
@@ -472,8 +551,8 @@
   }
 
   function openProfileDialog() {
+    if (state.sending) return;
     state.profileTouched = false;
-    state.sending = false;
     fillProfileForm();
     setProfileMessage("");
     $("profileDialog").showModal();
@@ -492,25 +571,30 @@
     refreshProfileForm();
   }
 
-  function sendProfile() {
+  // Sends a full control string and remembers the profile on success. Used
+  // both by the gear dialog and by the profile dropdown on the water page.
+  function publishDraft(draft, handlers) {
     if (state.sending) return;
-    var draft = readProfileDraft();
-    state.profileTouched = true;
-    if (!draft) { refreshProfileForm(); return; }
-    var client = state.client;
-    var conn = state.conn;
-    if (!client || state.status !== "connected") {
-      setProfileMessage("Нет связи с брокером");
-      refreshProfileForm();
+    var onSuccess = handlers && handlers.onSuccess;
+    var onFailure = handlers && handlers.onFailure;
+    if (!draft) {
+      if (onFailure) onFailure("Нет данных профиля");
+      return;
+    }
+    if (!connectionReady()) {
+      if (onFailure) onFailure("Нет связи с брокером");
       return;
     }
     var payload;
     try { payload = Proto.encodeControl(draft); }
-    catch (error) { setProfileMessage(error.message); return; }
+    catch (error) {
+      if (onFailure) onFailure(error.message);
+      return;
+    }
 
     state.sending = true;
     setProfileMessage("");
-    refreshProfileForm();
+    refreshProfileControls();
     var done = false;
     var timer = null;
     var finish = function (problem) {
@@ -518,27 +602,73 @@
       done = true;
       if (timer) window.clearTimeout(timer);
       state.sending = false;
-      $("profileSendBtn").textContent = "Применить";
       if (problem) {
-        setProfileMessage("Не удалось отправить: " + problem);
-        refreshProfileForm();
+        refreshProfileControls();
+        if (onFailure) onFailure("Не удалось отправить: " + problem);
+        else showToast("Не удалось отправить: " + problem);
         return;
       }
       state.savedProfile = Proto.cloneProfile(draft);
       state.savedProfile.sentAt = Date.now();
       state.savedProfile.sentString = payload;
       storageSet(LS.profile, JSON.stringify(state.savedProfile));
-      $("profileDialog").close();
-      showToast("Отправлено");
+      renderProfileLabels();
+      refreshProfileControls();
+      if (onSuccess) onSuccess();
     };
     timer = window.setTimeout(function () { finish("брокер не подтвердил отправку"); }, 8000);
     try {
-      client.publish(conn.controlTopic, payload, { qos: 1, retain: false }, function (error) {
+      state.client.publish(state.conn.controlTopic, payload, { qos: 1, retain: false }, function (error) {
         finish(error ? errorText(error) : "");
       });
     } catch (error) {
       finish(errorText(error));
     }
+  }
+
+  function sendProfile() {
+    if (state.sending) return;
+    var draft = readProfileDraft();
+    state.profileTouched = true;
+    if (!draft) { refreshProfileForm(); return; }
+    if (!connectionReady()) {
+      setProfileMessage("Нет связи с брокером");
+      refreshProfileForm();
+      return;
+    }
+    publishDraft(draft, {
+      onSuccess: function () {
+        $("profileDialog").close();
+        refreshProfileControls();
+        showToast("Отправлено");
+      },
+      onFailure: function (message) {
+        setProfileMessage(message);
+        refreshProfileForm();
+      },
+    });
+  }
+
+  // Choosing a profile in the dropdown applies it immediately, without the
+  // gear dialog. On failure the dropdown returns to the remembered profile.
+  function applyProfileFromSelect() {
+    var select = $("profileSelect");
+    if (!select) return;
+    var preset = presetById(select.value);
+    if (!preset) { renderProfileLabels(); return; }
+    if (state.sending) { renderProfileLabels(); return; }
+    if (!connectionReady()) {
+      renderProfileLabels();
+      showToast("Нет связи с брокером");
+      return;
+    }
+    publishDraft(preset.profile, {
+      onSuccess: function () { showToast("Отправлено"); },
+      onFailure: function (message) {
+        renderProfileLabels();
+        showToast(message);
+      },
+    });
   }
 
   // ---------- Toast ----------
@@ -653,6 +783,53 @@
     connect();
   }
 
+  // ---------- Views ----------
+  function viewFromLocation() {
+    return window.location.hash === "#/water" ? "water" : "home";
+  }
+
+  function setView(view) {
+    var water = view === "water";
+    $("homeView").hidden = water;
+    $("waterView").hidden = !water;
+    $("homeBrand").hidden = water;
+    $("waterHeading").hidden = !water;
+    $("app").dataset.view = view;
+    document.title = water ? "Водоснабжение — Квант" : "Квант";
+    window.scrollTo(0, 0);
+    renderProfileLabels();
+    refreshProfileControls();
+    updateStaleUi();
+  }
+
+  function openWater() {
+    if (viewFromLocation() === "water") return;
+    window.history.pushState({ kvantView: "water", fromHome: true }, "", "#/water");
+    setView("water");
+  }
+
+  function goHomeBack() {
+    if (window.history.state && window.history.state.fromHome === true) {
+      window.history.back();
+      return;
+    }
+    window.history.replaceState({ kvantView: "home", fromHome: false }, "", "#/");
+    setView("home");
+  }
+
+  function syncViewFromLocation() {
+    var view = viewFromLocation();
+    var stateValue = window.history.state;
+    if (!stateValue || stateValue.kvantView !== view) {
+      window.history.replaceState(
+        { kvantView: view, fromHome: false },
+        "",
+        window.location.pathname + window.location.search + (view === "water" ? "#/water" : "#/")
+      );
+    }
+    setView(view);
+  }
+
   // ---------- Init ----------
   function restore() {
     var loaded = loadConn();
@@ -678,7 +855,12 @@
   function bind() {
     $("connPill").addEventListener("click", openConnDialog);
     $("noticeBtn").addEventListener("click", openConnDialog);
+    $("openWaterBtn").addEventListener("click", openWater);
+    $("backBtn").addEventListener("click", goHomeBack);
     $("openProfileBtn").addEventListener("click", openProfileDialog);
+    $("profileSelect").addEventListener("change", applyProfileFromSelect);
+    window.addEventListener("popstate", syncViewFromLocation);
+    window.addEventListener("hashchange", syncViewFromLocation);
 
     $("connForm").addEventListener("submit", function (event) {
       event.preventDefault();
@@ -747,6 +929,7 @@
 
   restore();
   bind();
+  syncViewFromLocation();
   initInstallPrompt();
   refreshThemeColor();
   window.addEventListener("pageshow", refreshThemeColor);
@@ -777,6 +960,10 @@
     injectTelemetry: function (raw) { handleTelemetry(raw); },
     setStatusForTest: function (status) { setStatus(status); },
     openProfileForTest: openProfileDialog,
+    openWaterForTest: openWater,
+    goHomeForTest: goHomeBack,
+    tickForTest: tickAge,
+    renderProfileLabels: renderProfileLabels,
     profiles: PROFILES,
     state: state,
   };

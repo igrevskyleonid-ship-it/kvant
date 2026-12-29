@@ -1002,3 +1002,269 @@
     .switch input:checked + .switch-track { background: rgba(239, 95, 79, 0.16); border-color: rgba(239, 112, 95, 0.3); }
     .switch input:checked + .switch-track .switch-knob { transform: translateX(16px); background: #ff9d8b; }
     .switch input:focus-visible + .switch-track { outline: 2px solid #ffd7ad; outline-offset: 2px; }
+
+    /* ---------- v1.0: main screen with water / heating widgets and water page ---------- */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .main-content { flex: 1 1 auto; display: flex; flex-direction: column; }
+    .top-left { display: flex; align-items: center; min-width: 0; }
+
+    .home-brand {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      min-width: 0;
+      padding-left: 3px;
+    }
+    .brand-word {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #a99987;
+    }
+    .brand-version {
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.2;
+      letter-spacing: 0.02em;
+      color: #7c6e60;
+      font-variant-numeric: tabular-nums;
+    }
+    .water-heading { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .back-btn {
+      flex: 0 0 auto;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.045);
+      color: #e9d7c3;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .back-btn svg { width: 20px; height: 20px; }
+    .back-btn:active { transform: translateY(1px); }
+    .back-btn:focus-visible { outline: 2px solid #ffd7ad; outline-offset: 2px; }
+    .page-title {
+      margin: 0;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 17px;
+      line-height: 1.2;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    /* On the water page the connection indicator is just a dot. */
+    .app[data-view="water"] #connText { display: none; }
+    .app[data-view="water"] .top-actions .conn {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      gap: 0;
+      justify-content: center;
+      border-color: transparent;
+      background: transparent;
+    }
+    .app[data-view="water"] .conn .conn-dot { width: 9px; height: 9px; opacity: 1; }
+
+    /* Connected for more than 30 seconds without fresh telemetry: yellow pill. */
+    .conn[data-kind="ok"][data-stale="true"] {
+      color: #ffd47f;
+      border-color: rgba(255, 205, 110, 0.3);
+      background: rgba(245, 183, 78, 0.1);
+    }
+    .conn[data-kind="ok"][data-stale="true"] .conn-dot {
+      background: #ffcc66;
+      box-shadow: 0 0 8px rgba(255, 204, 102, 0.8);
+    }
+
+    .home-view { padding-top: 2px; }
+    .home-widgets { display: flex; flex-direction: column; gap: 12px; }
+    .home-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      padding: 16px 16px 15px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: linear-gradient(155deg, rgba(38, 29, 22, 0.92), rgba(24, 18, 14, 0.9));
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.23), inset 0 1px 0 rgba(255, 235, 210, 0.04);
+      color: var(--text);
+      font: inherit;
+      text-align: left;
+    }
+    button.home-card { appearance: none; -webkit-appearance: none; cursor: pointer; }
+    button.home-card:active { transform: translateY(1px); }
+    button.home-card:focus-visible { outline: 2px solid #ffd7ad; outline-offset: 2px; }
+    .home-card-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .home-icon {
+      flex: 0 0 auto;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      color: #ffd2a3;
+      background: rgba(255, 146, 66, 0.13);
+      border: 1px solid rgba(255, 164, 88, 0.22);
+    }
+    .home-icon svg { width: 18px; height: 18px; }
+    .home-profile {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 14px;
+      line-height: 1.25;
+      font-weight: 650;
+      letter-spacing: -0.005em;
+      color: var(--text);
+    }
+    .heating-card .home-profile { color: var(--muted); font-weight: 600; }
+
+    .home-metrics {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr);
+      gap: 4px 8px;
+      margin-top: 16px;
+    }
+    .home-metrics-heat { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+    .home-metric { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
+    .home-reading {
+      display: flex;
+      align-items: baseline;
+      gap: 3px;
+      max-width: 100%;
+      white-space: nowrap;
+      color: var(--text);
+      font-size: clamp(22px, 6.6vw, 29px);
+      line-height: 1;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+    }
+    .home-unit { font-size: 11px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+    .home-unit.error-unit { color: #ff8f80; font-weight: 700; }
+    .home-target {
+      font-size: clamp(9.5px, 2.7vw, 11px);
+      line-height: 1.38;
+      color: var(--dim);
+      font-variant-numeric: tabular-nums;
+    }
+    .home-target span { color: #f5cfa2; font-weight: 600; }
+
+    .home-indicators {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px 8px;
+      margin-top: 15px;
+    }
+    .ind-group { display: inline-flex; align-items: center; gap: 3px; }
+    .home-indicators .ind {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      justify-content: center;
+      gap: 0;
+      border-radius: 5px;
+      font-size: 11.5px;
+      line-height: 1;
+    }
+    .home-indicators .ind-word {
+      width: auto;
+      padding: 0 9px;
+      font-size: 10px;
+      font-weight: 650;
+      letter-spacing: 0.01em;
+    }
+    .home-indicators .ind[data-state="none"] {
+      color: var(--dim);
+      background: rgba(255, 255, 255, 0.02);
+      border-color: var(--line);
+      opacity: 0.55;
+    }
+
+    .water-view { padding-top: 2px; }
+    .water-tools { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .select-wrap { position: relative; flex: 1 1 auto; min-width: 0; }
+    .profile-select {
+      width: 100%;
+      height: 44px;
+      appearance: none;
+      -webkit-appearance: none;
+      padding: 0 38px 0 13px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--text);
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+    .profile-select:focus-visible { outline: 2px solid #ffd7ad; outline-offset: 2px; }
+    .profile-select:disabled { opacity: 0.5; cursor: not-allowed; }
+    .profile-select option { background: #1c1510; color: var(--text); }
+    .select-arrow {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      width: 16px;
+      height: 16px;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .water-tools .gear-btn { width: 44px; height: 44px; }
+
+    .conn-diagnostics { margin-top: 12px; }
+    .conn-diagnostics .raw {
+      margin-top: 6px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.25);
+      color: #d9c5b0;
+      font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .conn-diagnostics .field-hint { margin-top: 8px; }
+    .diag-facts {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 5px 10px;
+      margin: 0;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .diag-facts dt { color: var(--dim); }
+    .diag-facts dd { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+
+    @media (max-width: 350px) {
+      .home-card { padding: 14px 13px; }
+      .home-metrics { gap: 4px 6px; }
+      .home-indicators { gap: 6px; }
+      .home-indicators .ind { width: 24px; height: 24px; font-size: 11px; }
+      .home-indicators .ind-word { width: auto; padding: 0 8px; font-size: 9.5px; }
+      .page-title { font-size: 16px; }
+    }

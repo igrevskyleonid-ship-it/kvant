@@ -8,6 +8,7 @@
   <meta name="description" content="Автоматика дачи">
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="dark">
+  <meta name="app-version" content="v1.0">
   <title>Квант</title>
 
   <link rel="manifest" href="./manifest.webmanifest">
@@ -21,15 +22,26 @@
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <div class="app">
+  <div class="app" id="app" data-view="home">
     <header class="topbar">
-      <button class="top-btn" id="openProfileBtn" type="button">Уставки</button>
+      <div class="top-left">
+        <div class="home-brand" id="homeBrand">
+          <span class="brand-word">Квант</span>
+          <span class="brand-version" id="headerVersion">v1.0</span>
+        </div>
+        <div class="water-heading" id="waterHeading" hidden>
+          <button class="back-btn" id="backBtn" type="button" aria-label="Назад на главную" title="На главную">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <h1 class="page-title" id="waterPageTitle">Водоснабжение</h1>
+        </div>
+      </div>
       <div class="top-actions">
         <button class="conn" id="connPill" type="button" data-kind="idle" aria-label="Подключение к брокеру" title="Настройки подключения"><i class="conn-dot"></i><span id="connText">Не подключено</span></button>
       </div>
     </header>
 
-    <main>
+    <main class="main-content">
       <div class="notice" id="installNotice" hidden>
         <span>Установить приложение</span>
         <button type="button" id="installBtn">Установить</button>
@@ -42,120 +54,195 @@
         <span id="parseNoticeText"></span>
       </div>
 
-      <div class="dashboard">
-        <div class="pair">
-          <article class="card half" id="card-L" aria-label="Левый бойлер">
-            <div class="card-head">
-              <div class="id-block">
-                <span class="letter" aria-hidden="true">L</span>
-                <h3 class="card-title">Левый бойлер</h3>
-              </div>
-            </div>
-            <div class="reading">
-              <div class="big-temp"><span id="L-temp">—</span><span class="unit" id="L-unit">°C</span></div>
-              <div class="target-block">
-                <span class="target-label">уставка</span>
-                <span class="target-value"><span id="L-target">—</span>°</span>
-              </div>
-            </div>
-            <div class="stages" aria-label="Ступени нагрева">
-              <span class="stage" id="L-stage-0" data-state="off"><i class="led"></i><span class="stage-label">0.7 кВт</span></span>
-              <span class="stage" id="L-stage-1" data-state="off"><i class="led"></i><span class="stage-label">1.3 кВт</span></span>
-            </div>
-          </article>
+      <section class="view home-view" id="homeView" aria-label="Главный экран">
+        <div class="home-widgets">
+          <button class="home-card water-card" id="openWaterBtn" type="button">
+            <span class="home-card-head">
+              <span class="home-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c3.2 4.1 6 7 6 10.3a6 6 0 0 1-12 0c0-3.3 2.8-6.2 6-10.3Z"/><path d="M9 14.5c.2 1.4 1.2 2.4 2.6 2.6"/></svg>
+              </span>
+              <span class="home-profile" id="homeProfileName">Профиль не выбран</span>
+            </span>
 
-          <article class="card half" id="card-R" aria-label="Правый бойлер">
-            <div class="card-head">
-              <div class="id-block">
-                <span class="letter" aria-hidden="true">R</span>
-                <h3 class="card-title">Правый бойлер</h3>
-              </div>
-            </div>
-            <div class="reading">
-              <div class="big-temp"><span id="R-temp">—</span><span class="unit" id="R-unit">°C</span></div>
-              <div class="target-block">
-                <span class="target-label">уставка</span>
-                <span class="target-value"><span id="R-target">—</span>°</span>
-              </div>
-            </div>
-            <div class="stages" aria-label="Ступени нагрева">
-              <span class="stage" id="R-stage-0" data-state="off"><i class="led"></i><span class="stage-label">0.7 кВт</span></span>
-              <span class="stage" id="R-stage-1" data-state="off"><i class="led"></i><span class="stage-label">1.3 кВт</span></span>
-            </div>
-          </article>
-        </div>
+            <span class="home-metrics">
+              <span class="home-metric">
+                <span class="home-reading"><span id="home-L-temp">—</span><span class="home-unit" id="home-L-unit">°C</span></span>
+                <span class="home-target">уставка <span id="home-L-target">—</span>°</span>
+              </span>
+              <span class="home-metric">
+                <span class="home-reading"><span id="home-R-temp">—</span><span class="home-unit" id="home-R-unit">°C</span></span>
+                <span class="home-target">уставка <span id="home-R-target">—</span>°</span>
+              </span>
+              <span class="home-metric">
+                <span class="home-reading"><span id="home-P-actual">—</span><span class="home-unit">бар</span></span>
+                <span class="home-target">уставка <span id="home-P-low">—</span> / <span id="home-P-high">—</span> бар</span>
+              </span>
+            </span>
 
-        <article class="card wide" aria-label="Насос">
-          <div class="card-head">
-            <div class="id-block">
-              <span class="letter" aria-hidden="true">P</span>
-              <h3 class="card-title">Насос</h3>
-            </div>
-          </div>
-          <div class="reading">
-            <div class="big-temp"><span id="P-actual">—</span><span class="unit">бар</span></div>
-            <div class="target-block">
-              <span class="target-label">уставка</span>
-              <span class="target-value"><span id="P-low">—</span> / <span id="P-high">—</span> бар</span>
-            </div>
-          </div>
-          <div class="card-bottom"><span class="state-chip" id="P-state" data-kind="none">—</span></div>
-        </article>
+            <span class="home-indicators" aria-label="Текущее состояние оборудования">
+              <span class="ind-group">
+                <span class="stage ind" id="home-L-ind-0" data-state="none" title="Левый бойлер, ступень 1">1</span>
+                <span class="stage ind" id="home-L-ind-1" data-state="none" title="Левый бойлер, ступень 2">2</span>
+              </span>
+              <span class="ind-group">
+                <span class="stage ind" id="home-R-ind-0" data-state="none" title="Правый бойлер, ступень 1">1</span>
+                <span class="stage ind" id="home-R-ind-1" data-state="none" title="Правый бойлер, ступень 2">2</span>
+              </span>
+              <span class="stage ind" id="home-A-ind" data-state="none" title="Подогрев">A</span>
+              <span class="stage ind" id="home-C-ind" data-state="none" title="Циркуляция">C</span>
+              <span class="stage ind" id="home-P-ind" data-state="none" title="Насос">P</span>
+            </span>
+            <span class="sr-only">Открыть водоснабжение</span>
+          </button>
 
-        <div class="pair">
-          <article class="card half" aria-label="Подогрев">
-            <div class="card-head">
-              <div class="id-block">
-                <span class="letter" aria-hidden="true">A</span>
-                <h3 class="card-title">Подогрев</h3>
-              </div>
+          <article class="home-card heating-card" id="heatingCard" aria-label="Отопление, данные пока не подключены">
+            <div class="home-card-head">
+              <span class="home-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c.6 2.1 2 3.2 3.2 4.8 1.2 1.6 1.8 3.1 1.8 4.8a5 5 0 0 1-10 0c0-1.8.8-3 2.2-4.4.7-.7 1.2-1.4 1.4-2.2.2-.6.4-1.4.4-2.1.4.1.7-.3 1-.9Z"/><path d="M12 11.5c1.2 1.3 2 2.4 2 3.7a2 2 0 1 1-4 0c0-1.3.8-2.4 2-3.7Z"/></svg>
+              </span>
+              <span class="home-profile" id="homeHeatProfileName">Нет данных</span>
             </div>
-            <div class="reading">
-              <div class="big-temp"><span id="A-temp">—</span><span class="unit" id="A-unit">°C</span></div>
-              <div class="target-block">
-                <span class="target-label">уставка</span>
-                <span class="target-value"><span id="A-target">—</span>°</span>
-              </div>
-            </div>
-            <div class="card-bottom"><span class="state-chip" id="A-state" data-kind="none">—</span></div>
-          </article>
 
-          <article class="card half" aria-label="Циркуляция">
-            <div class="card-head">
-              <div class="id-block">
-                <span class="letter" aria-hidden="true">C</span>
-                <h3 class="card-title">Циркуляция</h3>
+            <div class="home-metrics home-metrics-heat">
+              <div class="home-metric">
+                <div class="home-reading"><span id="home-heat-temp">—</span><span class="home-unit" id="home-heat-unit">°C</span></div>
+                <div class="home-target">уставка <span id="home-heat-target">—</span>°</div>
+              </div>
+              <div class="home-metric">
+                <div class="home-reading"><span id="home-heat-power">—</span><span class="home-unit">кВт</span></div>
+                <div class="home-target">лимит <span id="home-heat-limit">—</span> кВт</div>
               </div>
             </div>
-            <div class="reading">
-              <div class="big-temp"><span id="C-work">—</span><span class="unit">сек</span></div>
-              <div class="target-block">
-                <span class="target-label">период</span>
-                <span class="target-value"><span id="C-period">—</span> мин</span>
-              </div>
+
+            <div class="home-indicators home-indicators-heat" aria-label="Печь, котёл, насос — данных пока нет">
+              <span class="stage ind ind-word" id="home-heat-ind-0" data-state="none" title="Печь">печь</span>
+              <span class="stage ind ind-word" id="home-heat-ind-1" data-state="none" title="Котёл">котёл</span>
+              <span class="stage ind ind-word" id="home-heat-ind-2" data-state="none" title="Насос">насос</span>
             </div>
-            <div class="card-bottom"><span class="state-chip" id="C-state" data-kind="none">—</span></div>
           </article>
         </div>
-      </div>
+      </section>
 
-      <p class="updated" id="updatedAt" data-stale="false">Данные ещё не получены</p>
+      <section class="view water-view" id="waterView" aria-labelledby="waterPageTitle" hidden>
+        <div class="water-tools">
+          <div class="select-wrap">
+            <select class="profile-select" id="profileSelect" aria-label="Профиль уставок">
+              <option value="" disabled>Профиль не выбран</option>
+              <option value="off">Выключен</option>
+              <option value="winter">Зима</option>
+              <option value="soon">Скоро буду</option>
+              <option value="eco">Экономный</option>
+              <option value="normal">Обычный</option>
+              <option value="power">Мощный</option>
+              <option value="custom" disabled hidden>Ручной выбор</option>
+            </select>
+            <svg class="select-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </div>
+          <button class="icon-btn gear-btn" id="openProfileBtn" type="button" aria-label="Настроить уставки" title="Настроить уставки">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          </button>
+        </div>
 
-      <details class="diag">
-        <summary>Диагностика</summary>
-        <dl>
-          <dt>Брокер</dt><dd id="diagUrl">—</dd>
-          <dt>Логин</dt><dd id="diagUser">—</dd>
-          <dt>ID устройства</dt><dd id="diagClientId">—</dd>
-          <dt>Телеметрия</dt><dd id="diagDataTopic">—</dd>
-          <dt>Управление</dt><dd id="diagCtrlTopic">—</dd>
-          <dt>Обновлено</dt><dd id="diagUpdated">—</dd>
-        </dl>
-        <div class="raw" id="diagRaw">Строка телеметрии ещё не получена.</div>
-      </details>
+        <div class="dashboard">
+          <div class="pair">
+            <article class="card half" id="card-L" aria-label="Левый бойлер">
+              <div class="card-head">
+                <div class="id-block">
+                  <span class="letter" aria-hidden="true">L</span>
+                  <h3 class="card-title">Левый бойлер</h3>
+                </div>
+              </div>
+              <div class="reading">
+                <div class="big-temp"><span id="L-temp">—</span><span class="unit" id="L-unit">°C</span></div>
+                <div class="target-block">
+                  <span class="target-label">уставка</span>
+                  <span class="target-value"><span id="L-target">—</span>°</span>
+                </div>
+              </div>
+              <div class="stages" aria-label="Ступени нагрева">
+                <span class="stage" id="L-stage-0" data-state="off"><i class="led"></i><span class="stage-label">0.7 кВт</span></span>
+                <span class="stage" id="L-stage-1" data-state="off"><i class="led"></i><span class="stage-label">1.3 кВт</span></span>
+              </div>
+            </article>
+
+            <article class="card half" id="card-R" aria-label="Правый бойлер">
+              <div class="card-head">
+                <div class="id-block">
+                  <span class="letter" aria-hidden="true">R</span>
+                  <h3 class="card-title">Правый бойлер</h3>
+                </div>
+              </div>
+              <div class="reading">
+                <div class="big-temp"><span id="R-temp">—</span><span class="unit" id="R-unit">°C</span></div>
+                <div class="target-block">
+                  <span class="target-label">уставка</span>
+                  <span class="target-value"><span id="R-target">—</span>°</span>
+                </div>
+              </div>
+              <div class="stages" aria-label="Ступени нагрева">
+                <span class="stage" id="R-stage-0" data-state="off"><i class="led"></i><span class="stage-label">0.7 кВт</span></span>
+                <span class="stage" id="R-stage-1" data-state="off"><i class="led"></i><span class="stage-label">1.3 кВт</span></span>
+              </div>
+            </article>
+          </div>
+
+          <article class="card wide" aria-label="Насос">
+            <div class="card-head">
+              <div class="id-block">
+                <span class="letter" aria-hidden="true">P</span>
+                <h3 class="card-title">Насос</h3>
+              </div>
+            </div>
+            <div class="reading">
+              <div class="big-temp"><span id="P-actual">—</span><span class="unit">бар</span></div>
+              <div class="target-block">
+                <span class="target-label">уставка</span>
+                <span class="target-value"><span id="P-low">—</span> / <span id="P-high">—</span> бар</span>
+              </div>
+            </div>
+            <div class="card-bottom"><span class="state-chip" id="P-state" data-kind="none">—</span></div>
+          </article>
+
+          <div class="pair">
+            <article class="card half" aria-label="Подогрев">
+              <div class="card-head">
+                <div class="id-block">
+                  <span class="letter" aria-hidden="true">A</span>
+                  <h3 class="card-title">Подогрев</h3>
+                </div>
+              </div>
+              <div class="reading">
+                <div class="big-temp"><span id="A-temp">—</span><span class="unit" id="A-unit">°C</span></div>
+                <div class="target-block">
+                  <span class="target-label">уставка</span>
+                  <span class="target-value"><span id="A-target">—</span>°</span>
+                </div>
+              </div>
+              <div class="card-bottom"><span class="state-chip" id="A-state" data-kind="none">—</span></div>
+            </article>
+
+            <article class="card half" aria-label="Циркуляция">
+              <div class="card-head">
+                <div class="id-block">
+                  <span class="letter" aria-hidden="true">C</span>
+                  <h3 class="card-title">Циркуляция</h3>
+                </div>
+              </div>
+              <div class="reading">
+                <div class="big-temp"><span id="C-work">—</span><span class="unit">сек</span></div>
+                <div class="target-block">
+                  <span class="target-label">период</span>
+                  <span class="target-value"><span id="C-period">—</span> мин</span>
+                </div>
+              </div>
+              <div class="card-bottom"><span class="state-chip" id="C-state" data-kind="none">—</span></div>
+            </article>
+          </div>
+        </div>
+
+        <p class="updated" id="updatedAt" data-stale="false">Данные ещё не получены</p>
+      </section>
     </main>
-
-    <footer class="foot">v0.9 - автоматика дачи</footer>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -198,6 +285,16 @@
             </label>
             <p class="field-hint">ID должен отличаться от ID ESP32 <code>Kvant_Toilet</code>. Приложение создаёт собственный случайный ID.</p>
             <button class="btn-text" id="forgetBtn" type="button" hidden>Забыть пароль на этом устройстве</button>
+          </details>
+
+          <details class="advanced conn-diagnostics" id="connDiagnostics">
+            <summary>Диагностика</summary>
+            <dl class="diag-facts">
+              <dt>Статус</dt><dd id="diagStatus">—</dd>
+              <dt>Обновлено</dt><dd id="diagUpdated">—</dd>
+            </dl>
+            <p class="field-hint">Последняя строка телеметрии</p>
+            <div class="raw" id="diagRaw">Строка телеметрии ещё не получена.</div>
           </details>
 
           <p class="form-error" id="connError" role="alert" hidden></p>
