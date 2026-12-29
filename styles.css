@@ -1807,3 +1807,28 @@
         gap: 6px;
       }
     }
+
+    /* ---------- v1.05: all setting sliders share one column; pump track spans it ---------- */
+    .setting,
+    .setting.setting-circulation,
+    .pump-range-row {
+      grid-template-columns: 46px minmax(0, 1fr) 48px;
+      column-gap: 10px;
+    }
+    .pump-track {
+      left: 0;
+      right: 0;
+    }
+    .pump-band {
+      left: calc(11px + var(--low, 0.1) * (100% - 22px));
+      width: calc((var(--high, 0.8) - var(--low, 0.1)) * (100% - 22px));
+    }
+
+    @media (max-width: 350px) {
+      .setting,
+      .setting.setting-circulation,
+      .pump-range-row {
+        grid-template-columns: 46px minmax(0, 1fr) 48px;
+        column-gap: 10px;
+      }
+    }

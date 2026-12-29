@@ -8,7 +8,7 @@
   <meta name="description" content="Автоматика дачи">
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="dark">
-  <meta name="app-version" content="v1.4">
+  <meta name="app-version" content="v1.05">
   <title>Квант</title>
 
   <link rel="manifest" href="./manifest.webmanifest">
@@ -31,7 +31,7 @@
           </span>
           <span class="brand-copy">
             <span class="brand-word">Квант</span>
-            <span class="brand-version" id="headerVersion">v1.4</span>
+            <span class="brand-version" id="headerVersion">v1.05</span>
           </span>
         </div>
         <div class="water-heading" id="subpageHeading" hidden>
@@ -42,7 +42,7 @@
         </div>
       </div>
       <div class="top-actions">
-        <button class="conn" id="connPill" type="button" data-kind="idle" aria-label="Подключение к брокеру" title="Настройки подключения"><i class="conn-dot"></i><span id="connText">Не подключено</span></button>
+        <button class="conn" id="connPill" type="button" data-kind="wait" aria-label="Подключение к брокеру" title="Настройки подключения"><i class="conn-dot"></i><span id="connText">Подключение</span></button>
       </div>
     </header>
 
@@ -50,10 +50,6 @@
       <div class="notice" id="installNotice" hidden>
         <span>Установить приложение</span>
         <button type="button" id="installBtn">Установить</button>
-      </div>
-      <div class="notice" id="connNotice" role="status" hidden>
-        <span id="noticeText"></span>
-        <button type="button" id="noticeBtn">Настроить</button>
       </div>
       <div class="notice" id="parseNotice" data-kind="error" role="alert" hidden>
         <span id="parseNoticeText"></span>

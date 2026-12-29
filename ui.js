@@ -147,41 +147,20 @@
   function renderConnUi() {
     var pill = $("connPill");
     var text = $("connText");
-    var notice = $("connNotice");
-    var noticeText = $("noticeText");
-    var kind = "idle";
-    var label = "Не подключено";
-    var noticeMessage = "";
+    var kind = "wait";
+    var label = "Подключение";
 
     if (state.status === "connected") {
       kind = "ok";
       label = "В сети";
-    } else if (state.status === "connecting" || state.status === "reconnecting") {
-      kind = "wait";
-      label = "Подключение…";
-      noticeMessage = "Подключаемся к брокеру…";
-    } else if (state.status === "offline") {
+    } else if (state.status === "offline" || state.status === "error") {
       kind = "bad";
-      label = "Нет связи";
-      noticeMessage = "Связь с брокером потеряна. " + (state.telemetryAt ? "Показаны последние полученные данные." : "Ждём восстановления соединения.");
-    } else if (state.status === "error") {
-      kind = "bad";
-      label = "Ошибка";
-      noticeMessage = errorText(state.lastError) || "Ошибка подключения.";
-    } else {
-      noticeMessage = "Введите пароль брокера, чтобы получать показания.";
     }
 
     pill.dataset.kind = kind;
     text.textContent = label;
     updateStaleUi();
 
-    if (state.status === "connected") {
-      notice.hidden = true;
-    } else {
-      notice.hidden = false;
-      noticeText.textContent = noticeMessage;
-    }
     renderDiag();
 
     if ($("connDialog").open) {
@@ -231,8 +210,15 @@
   }
 
   function setStatus(status) {
+    var previous = state.status;
     state.status = status;
     renderConnUi();
+    if (previous === status) return;
+    if (status === "error") {
+      showToast(errorText(state.lastError) || "Не удалось подключиться к брокеру.");
+    } else if (status === "offline") {
+      showToast("Связь с брокером потеряна." + (state.telemetryAt ? " Показаны последние данные." : ""));
+    }
   }
 
   // ---------- MQTT ----------
@@ -1102,7 +1088,6 @@
 
   function bind() {
     $("connPill").addEventListener("click", openConnDialog);
-    $("noticeBtn").addEventListener("click", openConnDialog);
     $("openWaterBtn").addEventListener("click", openWater);
     $("openHeatingBtn").addEventListener("click", openHeating);
     $("backBtn").addEventListener("click", goHomeBack);
