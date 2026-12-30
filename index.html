@@ -8,7 +8,7 @@
   <meta name="description" content="Автоматика дачи">
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="dark">
-  <meta name="app-version" content="v1.05">
+  <meta name="app-version" content="v1.06">
   <title>Квант</title>
 
   <link rel="manifest" href="./manifest.webmanifest">
@@ -27,11 +27,11 @@
       <div class="top-left">
         <div class="home-brand" id="homeBrand">
           <span class="brand-house" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.2 12 3.5l9 7.7"/><path d="M5.4 9.8V20h13.2V9.8"/><path d="M9.4 20v-5.7h5.2V20"/></svg>
+            <svg viewBox="2.55 2.55 18.9 18.9" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.2 12 3l9 8.2"/><path d="M5.4 9.8V21h13.2V9.8"/><path d="M9.4 21v-6h5.2v6"/></svg>
           </span>
           <span class="brand-copy">
             <span class="brand-word">Квант</span>
-            <span class="brand-version" id="headerVersion">v1.05</span>
+            <span class="brand-version" id="headerVersion">v1.06</span>
           </span>
         </div>
         <div class="water-heading" id="subpageHeading" hidden>
@@ -155,7 +155,7 @@
                 <div class="big-temp"><span id="L-temp">—</span><span class="unit" id="L-unit">°C</span></div>
                 <div class="target-block">
                   <span class="target-label">уставка</span>
-                  <span class="target-value"><span id="L-target">—</span><span class="target-unit">°</span></span>
+                  <span class="target-value"><span id="L-target">—</span><span class="target-unit"> °C</span></span>
                 </div>
               </div>
               <div class="stages" aria-label="Ступени нагрева">
@@ -175,7 +175,7 @@
                 <div class="big-temp"><span id="R-temp">—</span><span class="unit" id="R-unit">°C</span></div>
                 <div class="target-block">
                   <span class="target-label">уставка</span>
-                  <span class="target-value"><span id="R-target">—</span><span class="target-unit">°</span></span>
+                  <span class="target-value"><span id="R-target">—</span><span class="target-unit"> °C</span></span>
                 </div>
               </div>
               <div class="stages" aria-label="Ступени нагрева">
@@ -214,7 +214,7 @@
                 <div class="big-temp"><span id="A-temp">—</span><span class="unit" id="A-unit">°C</span></div>
                 <div class="target-block">
                   <span class="target-label">уставка</span>
-                  <span class="target-value"><span id="A-target">—</span><span class="target-unit">°</span></span>
+                  <span class="target-value"><span id="A-target">—</span><span class="target-unit"> °C</span></span>
                 </div>
               </div>
               <div class="card-bottom"><span class="state-chip" id="A-state" data-kind="none">—</span></div>
@@ -256,46 +256,42 @@
       </div>
       <form id="connForm" novalidate>
         <div class="sheet-body">
-          <label class="field" for="inpPassword">
-            <span class="field-label">Пароль брокера clusterfly</span>
-            <input class="input" id="inpPassword" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" placeholder="Пароль из личного кабинета">
+          <label class="conn-row" for="inpPassword">
+            <span class="field-label conn-label">Пароль</span>
+            <input class="input" id="inpPassword" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" placeholder="Из личного кабинета">
           </label>
-          <p class="field-hint">Логин и адрес уже заполнены. Пароль хранится только в этом браузере и на сайт не отправляется.</p>
+          <label class="conn-row" for="inpClientId">
+            <span class="field-label conn-label">Этот ID</span>
+            <input class="input" id="inpClientId" name="clientId" type="text" autocomplete="off" autocapitalize="none" spellcheck="false">
+          </label>
 
-          <details class="advanced">
-            <summary>Адрес, логин и топики</summary>
-            <label class="field" for="inpUrl">
-              <span class="field-label">Адрес WebSocket (WSS)</span>
+          <details class="advanced conn-more" id="connMore">
+            <summary>Подробнее</summary>
+            <label class="conn-row" for="inpUrl">
+              <span class="field-label conn-label">Адрес</span>
               <input class="input" id="inpUrl" name="url" type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false">
             </label>
-            <label class="field" for="inpUsername">
-              <span class="field-label">Логин брокера</span>
+            <label class="conn-row" for="inpUsername">
+              <span class="field-label conn-label">Логин</span>
               <input class="input" id="inpUsername" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
             </label>
-            <label class="field" for="inpDataTopic">
-              <span class="field-label">Топик телеметрии</span>
+            <label class="conn-row" for="inpDataTopic">
+              <span class="field-label conn-label">Телеметрия</span>
               <input class="input" id="inpDataTopic" name="telemetryTopic" type="text" autocomplete="off" autocapitalize="none" spellcheck="false">
             </label>
-            <label class="field" for="inpCtrlTopic">
-              <span class="field-label">Топик управления</span>
+            <label class="conn-row" for="inpCtrlTopic">
+              <span class="field-label conn-label">Управление</span>
               <input class="input" id="inpCtrlTopic" name="controlTopic" type="text" autocomplete="off" autocapitalize="none" spellcheck="false">
             </label>
-            <label class="field" for="inpClientId">
-              <span class="field-label">ID этого устройства (Client ID)</span>
-              <input class="input" id="inpClientId" name="clientId" type="text" autocomplete="off" autocapitalize="none" spellcheck="false">
-            </label>
-            <p class="field-hint">ID должен отличаться от ID ESP32 <code>Kvant_Toilet</code>. Приложение создаёт собственный случайный ID.</p>
+            <div class="conn-row conn-row-static">
+              <span class="field-label conn-label">Статус</span>
+              <span class="conn-value" id="diagStatus">—</span>
+            </div>
+            <div class="conn-row conn-row-static">
+              <span class="field-label conn-label">Обновлено</span>
+              <span class="conn-value" id="diagUpdated">—</span>
+            </div>
             <button class="btn-text" id="forgetBtn" type="button" hidden>Забыть пароль на этом устройстве</button>
-          </details>
-
-          <details class="advanced conn-diagnostics" id="connDiagnostics">
-            <summary>Диагностика</summary>
-            <dl class="diag-facts">
-              <dt>Статус</dt><dd id="diagStatus">—</dd>
-              <dt>Обновлено</dt><dd id="diagUpdated">—</dd>
-            </dl>
-            <p class="field-hint">Последняя строка телеметрии</p>
-            <div class="raw" id="diagRaw">Строка телеметрии ещё не получена.</div>
           </details>
 
           <p class="form-error" id="connError" role="alert" hidden></p>
@@ -335,12 +331,12 @@
             <div class="setting">
               <label class="setting-label" for="in-L-day">День</label>
               <input class="temp-slider" id="in-L-day" name="L-day" type="range" min="5" max="80" step="5" value="5" data-slider-for="L-day" aria-label="Левый бойлер, дневная уставка">
-              <output class="setting-value" id="out-L-day" for="in-L-day">5°</output>
+              <output class="setting-value" id="out-L-day" for="in-L-day">5 °C</output>
             </div>
             <div class="setting">
               <label class="setting-label" for="in-L-night">Ночь</label>
               <input class="temp-slider" id="in-L-night" name="L-night" type="range" min="5" max="80" step="5" value="5" data-slider-for="L-night" aria-label="Левый бойлер, ночная уставка">
-              <output class="setting-value" id="out-L-night" for="in-L-night">5°</output>
+              <output class="setting-value" id="out-L-night" for="in-L-night">5 °C</output>
             </div>
           </div>
 
@@ -352,12 +348,12 @@
             <div class="setting">
               <label class="setting-label" for="in-R-day">День</label>
               <input class="temp-slider" id="in-R-day" name="R-day" type="range" min="5" max="80" step="5" value="5" data-slider-for="R-day" aria-label="Правый бойлер, дневная уставка">
-              <output class="setting-value" id="out-R-day" for="in-R-day">5°</output>
+              <output class="setting-value" id="out-R-day" for="in-R-day">5 °C</output>
             </div>
             <div class="setting">
               <label class="setting-label" for="in-R-night">Ночь</label>
               <input class="temp-slider" id="in-R-night" name="R-night" type="range" min="5" max="80" step="5" value="5" data-slider-for="R-night" aria-label="Правый бойлер, ночная уставка">
-              <output class="setting-value" id="out-R-night" for="in-R-night">5°</output>
+              <output class="setting-value" id="out-R-night" for="in-R-night">5 °C</output>
             </div>
           </div>
 
@@ -369,12 +365,12 @@
             <div class="setting">
               <label class="setting-label" for="in-A-day">День</label>
               <input class="temp-slider" id="in-A-day" name="A-day" type="range" min="5" max="20" step="1" value="5" data-slider-for="A-day" aria-label="Подогрев, дневная уставка">
-              <output class="setting-value" id="out-A-day" for="in-A-day">5°</output>
+              <output class="setting-value" id="out-A-day" for="in-A-day">5 °C</output>
             </div>
             <div class="setting">
               <label class="setting-label" for="in-A-night">Ночь</label>
               <input class="temp-slider" id="in-A-night" name="A-night" type="range" min="5" max="20" step="1" value="5" data-slider-for="A-night" aria-label="Подогрев, ночная уставка">
-              <output class="setting-value" id="out-A-night" for="in-A-night">5°</output>
+              <output class="setting-value" id="out-A-night" for="in-A-night">5 °C</output>
             </div>
           </div>
 

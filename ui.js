@@ -204,9 +204,6 @@
     else if (state.status === "error") statusText = "Ошибка: " + (errorText(state.lastError) || "Ошибка подключения.");
     $("diagStatus").textContent = statusText;
     $("diagUpdated").textContent = state.telemetryAt ? ago(Date.now() - state.telemetryAt) : "ещё не было";
-    $("diagRaw").textContent = state.parseError
-      ? (state.parseRaw || "Строка не распознана: " + state.parseError)
-      : (state.telemetryRaw || "Строка телеметрии ещё не получена.");
   }
 
   function setStatus(status) {
@@ -289,19 +286,9 @@
   }
 
   function stateMeta(symbol, type) {
-    if (symbol === "+") {
-      if (type === "C") return { text: "Работает", kind: "on" };
-      if (type === "P") return { text: "Работает", kind: "on" };
-      return { text: "Работает", kind: "on" };
-    }
-    if (symbol === "x") {
-      if (type === "C") return { text: "Запрещена", kind: "blocked" };
-      return { text: "Запрещён", kind: "blocked" };
-    }
-    if (symbol === "-") {
-      if (type === "C") return { text: "Выключена", kind: "off" };
-      return { text: "Выключен", kind: "off" };
-    }
+    if (symbol === "+") return { text: "Вкл", kind: "on" };
+    if (symbol === "x") return { text: "Запрет", kind: "blocked" };
+    if (symbol === "-") return { text: "Выкл", kind: "off" };
     return { text: "нет данных", kind: "none" };
   }
   function setChip(id, meta) {
@@ -448,7 +435,8 @@
       renderSettingOutput(name, work, "сек", true);
       input.setAttribute("aria-valuetext", work + " сек");
     } else {
-      renderSettingOutput(name, n, "°", false);
+      renderSettingOutput(name, n, "°C", true);
+      input.setAttribute("aria-valuetext", n + " °C");
     }
     paintSlider(input, n);
   }
