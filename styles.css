@@ -12,6 +12,7 @@
       --beige: #d8c1a7;
       --beige-dim: #a99987;
       --faint: #7c6e60;
+      --off-opacity: 0.42;
       --type-a: 14px;
       --type-b: clamp(26px, 8.6vw, 36px);
       --type-c: 12px;
@@ -776,7 +777,7 @@
       cursor: pointer;
     }
     .temp-slider:focus-visible { outline: 2px solid #ffd7ad; outline-offset: 2px; border-radius: 8px; }
-    .temp-slider:disabled { opacity: 0.32; cursor: not-allowed; }
+    .temp-slider:disabled { cursor: not-allowed; }
     .temp-slider::-webkit-slider-runnable-track {
       height: 4px;
       border-radius: 2px;
@@ -1463,7 +1464,6 @@
       background: #7edb9c;
     }
     .header-switch { margin-left: auto; }
-    .temp-group.circulation-disabled .setting-value { opacity: 0.45; }
 
     /* ---------- v1.3: one type scale, icon sizes and control heights everywhere ---------- */
     .home-brand { align-items: center; gap: 8px; padding-left: 0; }
@@ -1793,11 +1793,7 @@
       cursor: grab;
     }
     .pump-input#pumpHigh { z-index: 2; }
-    .pump-input:disabled::-webkit-slider-thumb { opacity: 0.35; cursor: not-allowed; }
-    .pump-range.inactive .pump-track { opacity: 0.5; }
-    .pump-range.inactive .pump-band { opacity: 0.35; box-shadow: none; }
-    .pump-group.pump-disabled .pump-caption,
-    .pump-group.pump-disabled .pump-value { opacity: 0.55; }
+    .pump-input:disabled::-webkit-slider-thumb { cursor: not-allowed; }
 
     @media (max-width: 350px) {
       .presets { gap: 6px; }
@@ -1842,8 +1838,6 @@
     }
     .brand-house svg { width: 100%; height: 100%; }
 
-    .pump-input:disabled::-webkit-slider-thumb { opacity: 1; }
-
     .conn-row {
       display: grid;
       grid-template-columns: 80px minmax(0, 1fr);
@@ -1880,3 +1874,21 @@
     }
     details.conn-more[open] summary { margin-bottom: 8px; }
     details.conn-more .btn-text { margin-top: 2px; }
+
+    /* ---------- v1.07: config.ini, uniform off-section dimming, future switches ---------- */
+    .brand-house { height: calc(var(--control-h) - 4px); }
+
+    .header-switches {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .temp-group.section-off > :not(.temp-group-head),
+    .temp-group.section-off > .temp-group-head > :not(.header-switch):not(.header-switches) {
+      opacity: var(--off-opacity);
+    }
+
+    .conn-row { margin-bottom: 6px; }
+    .conn-value { min-height: 24px; }
+    details.conn-more { border-top: 0; margin-top: 2px; }

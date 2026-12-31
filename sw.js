@@ -1,6 +1,6 @@
 // Service worker for the heating panel. Bump VERSION when the cached shell
 // (icons or manifest) changes.
-const VERSION = "v18";
+const VERSION = "v19";
 const CACHE = `heating-shell-${VERSION}`;
 const SHELL = [
   "./",
@@ -9,6 +9,7 @@ const SHELL = [
   "./styles.css",
   "./data.js",
   "./ui.js",
+  "./config.ini",
   "./icon-192.png",
   "./icon-512.png",
   "./icon-maskable-512.png",
@@ -43,6 +44,32 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   const scope = new URL(self.registration.scope);
   if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
+
+  // config.ini is edited independently of the code: prefer the network and
+  // fall back to the cached copy so address/topic/profile changes arrive
+  // without waiting for a new service-worker version, yet still work offline.
+  const configPath = new URL("./config.ini", scope).pathname;
+  if (url.pathname === configPath) {
+    event.respondWith(
+      fetch(request, { cache: "no-store" })
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(async () =>
+          (await caches.match(request)) ||
+          (await caches.match("./config.ini")) ||
+          new Response("config.ini недоступен без сети.", {
+            status: 503,
+            headers: { "Content-Type": "text/plain; charset=utf-8" },
+          })
+        )
+    );
+    return;
+  }
 
   // The page itself is network-first so that a fresh upload shows up
   // immediately; the cached copy is only a fallback when offline.

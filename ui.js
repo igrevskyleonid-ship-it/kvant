@@ -11,16 +11,20 @@
     telemetryTopic: "user_fb77d4da/w/data",
     controlTopic: "user_fb77d4da/w/ctrl",
   };
+  var CONFIG_FILE = "./config.ini";
   var LS = {
     conn: "heating.conn.v2",
     profile: "heating.profile.v2",
     telemetry: "heating.telemetry.v2",
     circulation: "heating.circulation.v1",
     pumpRange: "heating.pumprange.v1",
+    switches: "heating.switches.v1",
   };
   var ESP_CLIENT_ID = "Kvant_Toilet";
   var STALE_MS = 30000;
   var PROFILE_FIELDS = ["L-day", "L-night", "R-day", "R-night", "A-day", "A-night"];
+  var PERMISSION_FIELDS = ["A-perm", "L-stage-0", "L-stage-1", "R-stage-0", "R-stage-1"];
+  var PERMISSION_KEYS = { "A-perm": "A", "L-stage-0": "L0", "L-stage-1": "L1", "R-stage-0": "R0", "R-stage-1": "R1" };
   var BOILER_STAGE_NAMES = ["0.7 кВт", "1.3 кВт"];
   var CIRC_PERIOD_VALUES = [5, 10, 30, 60, 90, 120];
   var CIRC_WORK_MIN = 5;
@@ -30,8 +34,9 @@
   var PUMP_MAX = 5.0;
   var PUMP_STEP = 0.1;
 
-  // Control string order is day:night for L, R and A, then P and C.
-  var PROFILES = [
+  // Emergency defaults: used only if config.ini cannot be loaded or parsed.
+  // Normal values come from the [broker] and [water.profile.*] sections of config.ini.
+  var FALLBACK_PROFILES = [
     { id: "off", name: "Выключен", command: "L5:5 R5:5 A5:10 P- C-",
       profile: { L: { day: 5, night: 5 }, R: { day: 5, night: 5 }, A: { day: 5, night: 10 }, P: false, C: false } },
     { id: "winter", name: "Зима", command: "L10:20 R10:20 A5:10 P- C-",
@@ -45,6 +50,7 @@
     { id: "power", name: "Мощный", command: "L60:65 R60:65 A5:10 P+ C+",
       profile: { L: { day: 60, night: 65 }, R: { day: 60, night: 65 }, A: { day: 5, night: 10 }, P: true, C: true } },
   ];
+  var PROFILES = FALLBACK_PROFILES;
 
   var state = {
     conn: null,
@@ -59,6 +65,8 @@
     savedProfile: null,
     circulation: { periodMin: 5, workSec: 10 },
     pumpRange: { low: 2.5, high: 4.5 },
+    permissions: { A: true, L0: true, L1: true, R0: true, R1: true },
+    configError: "",
     profileTouched: false,
     sending: false,
     toastTimer: null,
@@ -79,6 +87,127 @@
     if (!raw) return null;
     try { return JSON.parse(raw); } catch (error) { return null; }
   }
+
+  // ---------- config.ini ----------
+  function parseIni(text) {
+    var sections = {};
+    var order = [];
+    var current = null;
+    var lines = String(text == null ? "" : text).replace(/^\uFEFF/, "").split(/\r?\n/);
+    for (var i = 0; i < lines.length; i += 1) {
+      var line = lines[i].trim();
+      if (!line || line.charAt(0) === ";" || line.charAt(0) === "#") continue;
+      if (line.charAt(0) === "[" && line.charAt(line.length - 1) === "]") {
+        current = line.slice(1, -1).trim();
+        if (!sections[current]) {
+          sections[current] = {};
+          order.push(current);
+        }
+        continue;
+      }
+      var eq = line.indexOf("=");
+      if (eq < 1) throw new Error("строка " + (i + 1) + ": ожидается имя = значение");
+      if (!current) throw new Error("строка " + (i + 1) + ": ключ вне секции");
+      var key = line.slice(0, eq).trim();
+      var value = line.slice(eq + 1).trim();
+      if (value.length >= 2 && ((value.charAt(0) === '"' && value.charAt(value.length - 1) === '"') || (value.charAt(0) === "'" && value.charAt(value.length - 1) === "'"))) {
+        value = value.slice(1, -1);
+      }
+      sections[current][key] = value;
+    }
+    return { sections: sections, order: order };
+  }
+
+  function iniValue(section, key) {
+    if (!section) return undefined;
+    var wanted = String(key).toLowerCase();
+    var keys = Object.keys(section);
+    for (var i = 0; i < keys.length; i += 1) {
+      if (keys[i].toLowerCase() === wanted) return section[keys[i]];
+    }
+    return undefined;
+  }
+
+  function iniBool(value, label) {
+    var text = String(value == null ? "" : value).trim().toLowerCase();
+    if (text === "true" || text === "1" || text === "yes") return true;
+    if (text === "false" || text === "0" || text === "no") return false;
+    throw new Error(label + ": ожидается true или false");
+  }
+
+  function iniInt(section, key, label, min, max, step) {
+    var raw = iniValue(section, key);
+    if (raw == null || raw === "") throw new Error(label + ": не заполнено");
+    var number = Number(String(raw).replace(",", "."));
+    if (!isFinite(number) || Math.floor(number) !== number) throw new Error(label + ": нужно целое число");
+    if (number < min || number > max || (step > 1 && (number - min) % step !== 0)) {
+      throw new Error(label + ": допустимо от " + min + " до " + max + (step > 1 ? " с шагом " + step : ""));
+    }
+    return number;
+  }
+
+  function parseConfig(text) {
+    var parsed = parseIni(text);
+    var sections = parsed.sections;
+    var broker = sections.broker;
+    if (!broker) throw new Error("нет секции [broker]");
+    var brokerKeys = { url: "url", username: "username", telemetryTopic: "telemetry_topic", controlTopic: "control_topic" };
+    var defaults = {
+      url: iniValue(broker, brokerKeys.url),
+      username: iniValue(broker, brokerKeys.username),
+      telemetryTopic: iniValue(broker, brokerKeys.telemetryTopic),
+      controlTopic: iniValue(broker, brokerKeys.controlTopic),
+    };
+    Object.keys(brokerKeys).forEach(function (key) {
+      if (!defaults[key]) throw new Error("[broker]: не заполнено поле " + brokerKeys[key]);
+    });
+    if (!/^wss?:\/\//i.test(defaults.url)) throw new Error("[broker]: url должен начинаться с wss:// или ws://");
+    if (window.location.protocol === "https:" && !/^wss:\/\//i.test(defaults.url)) throw new Error("[broker]: на HTTPS-странице url должен начинаться с wss://");
+    try {
+      var parsedUrl = new URL(defaults.url);
+      if (!parsedUrl.hostname) throw new Error("empty host");
+    } catch (error) {
+      throw new Error("[broker]: адрес записан с ошибкой");
+    }
+    if (defaults.telemetryTopic === defaults.controlTopic) throw new Error("[broker]: топики телеметрии и управления должны различаться");
+
+    var profiles = [];
+    parsed.order.forEach(function (sectionName) {
+      if (sectionName.indexOf("water.profile.") !== 0) return;
+      var id = sectionName.slice("water.profile.".length);
+      if (!/^[a-z0-9][a-z0-9_-]*$/.test(id)) throw new Error("[" + sectionName + "]: id профиля может содержать только a-z, 0-9, _ и -");
+      var section = sections[sectionName];
+      var name = String(iniValue(section, "name") || "").trim();
+      if (!name) throw new Error("[" + sectionName + "]: не заполнено name");
+      var profile = {
+        L: { day: iniInt(section, "L_day", sectionName + ".L_day", 5, 80, 5), night: iniInt(section, "L_night", sectionName + ".L_night", 5, 80, 5) },
+        R: { day: iniInt(section, "R_day", sectionName + ".R_day", 5, 80, 5), night: iniInt(section, "R_night", sectionName + ".R_night", 5, 80, 5) },
+        A: { day: iniInt(section, "A_day", sectionName + ".A_day", 5, 20, 1), night: iniInt(section, "A_night", sectionName + ".A_night", 5, 20, 1) },
+        P: iniBool(iniValue(section, "P"), sectionName + ".P"),
+        C: iniBool(iniValue(section, "C"), sectionName + ".C"),
+      };
+      var check = Proto.validateProfile(profile);
+      if (!check.ok) throw new Error("[" + sectionName + "]: " + check.errors.join("; "));
+      profiles.push({ id: id, name: name, command: Proto.encodeControl(profile), profile: profile });
+    });
+    if (!profiles.length) throw new Error("нет ни одного профиля [water.profile.*]");
+    return { defaults: defaults, profiles: profiles };
+  }
+
+  function loadConfig() {
+    return fetch(CONFIG_FILE, { cache: "no-store" }).then(function (response) {
+      if (!response.ok) throw new Error("config.ini: HTTP " + response.status);
+      return response.text();
+    }).then(function (text) {
+      var config = parseConfig(text);
+      DEFAULTS.url = config.defaults.url;
+      DEFAULTS.username = config.defaults.username;
+      DEFAULTS.telemetryTopic = config.defaults.telemetryTopic;
+      DEFAULTS.controlTopic = config.defaults.controlTopic;
+      PROFILES = config.profiles;
+    });
+  }
+
   function randomClientId() {
     var bytes = new Uint8Array(3);
     if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
@@ -102,11 +231,11 @@
       return { conn: freshConn(), saved: false };
     }
     return { conn: {
-      url: stored.url || DEFAULTS.url,
-      username: stored.username || DEFAULTS.username,
+      url: DEFAULTS.url,
+      username: DEFAULTS.username,
       password: stored.password,
-      telemetryTopic: stored.telemetryTopic || DEFAULTS.telemetryTopic,
-      controlTopic: stored.controlTopic || DEFAULTS.controlTopic,
+      telemetryTopic: DEFAULTS.telemetryTopic,
+      controlTopic: DEFAULTS.controlTopic,
       clientId: stored.clientId || randomClientId(),
     }, saved: true };
   }
@@ -195,15 +324,18 @@
     }
   }
 
+  function pad2(value) {
+    return (value < 10 ? "0" : "") + value;
+  }
+  function formatUpdated(ts) {
+    var d = new Date(ts);
+    return pad2(d.getDate()) + "." + pad2(d.getMonth() + 1) + "." + d.getFullYear() +
+      ", " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+  }
   function renderDiag() {
-    if (!$("diagStatus")) return;
-    var statusText = "Не подключено";
-    if (state.status === "connected") statusText = "В сети";
-    else if (state.status === "connecting" || state.status === "reconnecting") statusText = "Подключение…";
-    else if (state.status === "offline") statusText = "Нет связи";
-    else if (state.status === "error") statusText = "Ошибка: " + (errorText(state.lastError) || "Ошибка подключения.");
-    $("diagStatus").textContent = statusText;
-    $("diagUpdated").textContent = state.telemetryAt ? ago(Date.now() - state.telemetryAt) : "ещё не было";
+    var el = $("diagUpdated");
+    if (!el) return;
+    el.textContent = state.telemetryAt ? formatUpdated(state.telemetryAt) : "—";
   }
 
   function setStatus(status) {
@@ -362,11 +494,11 @@
 
   function tickAge() {
     updateStaleUi();
+    renderDiag();
     var el = $("updatedAt");
     if (!state.telemetryAt) {
       el.textContent = state.status === "connected" ? "Подключено. Ждём телеметрию…" : "Данные ещё не получены";
       el.dataset.stale = "false";
-      renderDiag();
       return;
     }
     var ms = Date.now() - state.telemetryAt;
@@ -517,6 +649,7 @@
     if (!cBlock || !group) return;
     var enabled = !!cBlock.checked;
     group.classList.toggle("circulation-disabled", !enabled);
+    group.classList.toggle("section-off", !enabled);
     group.querySelectorAll(".temp-slider").forEach(function (slider) {
       slider.disabled = !enabled;
     });
@@ -579,9 +712,65 @@
     if (!pBlock || !range) return;
     var enabled = !!pBlock.checked;
     range.classList.toggle("inactive", !enabled);
-    if (group) group.classList.toggle("pump-disabled", !enabled);
+    if (group) {
+      group.classList.toggle("pump-disabled", !enabled);
+      group.classList.toggle("section-off", !enabled);
+    }
     $("pumpLow").disabled = !enabled;
     $("pumpHigh").disabled = !enabled;
+  }
+
+  function validPermissions(p) {
+    if (!p || typeof p !== "object") return false;
+    return ["A", "L0", "L1", "R0", "R1"].every(function (key) { return typeof p[key] === "boolean"; });
+  }
+
+  function readPermissionDraft() {
+    var form = $("profileForm"), draft = {};
+    PERMISSION_FIELDS.forEach(function (name) {
+      var input = form.elements[name];
+      draft[PERMISSION_KEYS[name]] = !!(input && input.checked);
+    });
+    return draft;
+  }
+
+  function applyPermissionsToForm(p) {
+    var form = $("profileForm");
+    PERMISSION_FIELDS.forEach(function (name) {
+      var input = form.elements[name];
+      if (input) input.checked = p && typeof p[PERMISSION_KEYS[name]] === "boolean" ? p[PERMISSION_KEYS[name]] : true;
+    });
+  }
+
+  function savePermissions(p) {
+    state.permissions = p;
+    storageSet(LS.switches, JSON.stringify(state.permissions));
+  }
+
+  function refreshHeatControls() {
+    var form = $("profileForm");
+    var block = form.elements["A-perm"], group = $("heatGroup");
+    if (!block || !group) return;
+    var enabled = !!block.checked;
+    group.classList.toggle("heat-disabled", !enabled);
+    group.classList.toggle("section-off", !enabled);
+    group.querySelectorAll(".temp-slider").forEach(function (slider) { slider.disabled = !enabled; });
+  }
+
+  function refreshBoilerControls(key, groupId) {
+    var form = $("profileForm");
+    var first = form.elements[key + "-stage-0"], second = form.elements[key + "-stage-1"], group = $(groupId);
+    if (!first || !second || !group) return;
+    var enabled = first.checked || second.checked;
+    group.classList.toggle("boiler-disabled", !enabled);
+    group.classList.toggle("section-off", !enabled);
+    group.querySelectorAll(".temp-slider").forEach(function (slider) { slider.disabled = !enabled; });
+  }
+
+  function refreshPermissionControls() {
+    refreshHeatControls();
+    refreshBoilerControls("L", "boilerLGroup");
+    refreshBoilerControls("R", "boilerRGroup");
   }
 
   function handlePumpInput(event) {
@@ -610,6 +799,7 @@
     }
     applyCirculationToForm(state.circulation);
     applyPumpRangeToForm(state.pumpRange);
+    applyPermissionsToForm(state.permissions);
   }
 
   function readProfileDraft() {
@@ -663,6 +853,31 @@
     if (picker) picker.dataset.empty = state.savedProfile ? "false" : "true";
     document.querySelectorAll("#profileMenu .profile-option").forEach(function (option) {
       option.setAttribute("aria-selected", option.dataset.preset === id ? "true" : "false");
+    });
+  }
+
+  function renderProfileChoices() {
+    var presets = $("profilePresets"), menu = $("profileMenu");
+    if (!presets || !menu) return;
+    presets.textContent = "";
+    menu.textContent = "";
+    PROFILES.forEach(function (preset) {
+      var button = document.createElement("button");
+      button.className = "preset";
+      button.type = "button";
+      button.dataset.preset = preset.id;
+      button.setAttribute("aria-pressed", "false");
+      button.textContent = preset.name;
+      presets.appendChild(button);
+
+      var option = document.createElement("button");
+      option.className = "profile-option";
+      option.type = "button";
+      option.setAttribute("role", "option");
+      option.setAttribute("aria-selected", "false");
+      option.dataset.preset = preset.id;
+      option.textContent = preset.name;
+      menu.appendChild(option);
     });
   }
 
@@ -735,6 +950,7 @@
     if (!$("profileDialog").open) return;
     refreshCirculationControls();
     refreshPumpControls();
+    refreshPermissionControls();
     var draft = readProfileDraft();
     var button = $("profileSendBtn");
     var connected = connectionReady();
@@ -834,6 +1050,7 @@
       onSuccess: function () {
         saveCirculation(readCirculationDraft());
         savePumpRange(readPumpRangeDraft());
+        savePermissions(readPermissionDraft());
         $("profileDialog").close();
         refreshProfileControls();
         showToast("Отправлено");
@@ -915,14 +1132,15 @@
 
   // ---------- Connection dialog ----------
   function openConnDialog() {
-    var c = state.conn;
+    var c = state.conn || freshConn();
     $("inpPassword").value = c.password || "";
-    $("inpUrl").value = c.url || DEFAULTS.url;
-    $("inpUsername").value = c.username || DEFAULTS.username;
-    $("inpDataTopic").value = c.telemetryTopic || DEFAULTS.telemetryTopic;
-    $("inpCtrlTopic").value = c.controlTopic || DEFAULTS.controlTopic;
+    $("connUrl").textContent = c.url || DEFAULTS.url;
+    $("connUsername").textContent = c.username || DEFAULTS.username;
+    $("connTelemetry").textContent = c.telemetryTopic || DEFAULTS.telemetryTopic;
+    $("connControl").textContent = c.controlTopic || DEFAULTS.controlTopic;
     $("inpClientId").value = c.clientId || randomClientId();
     $("forgetBtn").hidden = !state.savedConn;
+    renderDiag();
     var errorBox = $("connError");
     if (state.status === "error" && state.lastError) {
       errorBox.hidden = false;
@@ -936,12 +1154,13 @@
   }
 
   function submitConn() {
+    var current = state.conn || freshConn();
     var conn = {
-      url: $("inpUrl").value.trim(),
-      username: $("inpUsername").value.trim(),
+      url: current.url || DEFAULTS.url,
+      username: current.username || DEFAULTS.username,
       password: $("inpPassword").value,
-      telemetryTopic: $("inpDataTopic").value.trim(),
-      controlTopic: $("inpCtrlTopic").value.trim(),
+      telemetryTopic: current.telemetryTopic || DEFAULTS.telemetryTopic,
+      controlTopic: current.controlTopic || DEFAULTS.controlTopic,
       clientId: $("inpClientId").value.trim(),
     };
     var errorBox = $("connError");
@@ -1061,6 +1280,17 @@
     var savedPumpRange = readJson(LS.pumpRange);
     if (validPumpRange(savedPumpRange)) {
       state.pumpRange = { low: Number(savedPumpRange.low), high: Number(savedPumpRange.high) };
+    }
+
+    var savedPermissions = readJson(LS.switches);
+    if (validPermissions(savedPermissions)) {
+      state.permissions = {
+        A: savedPermissions.A,
+        L0: savedPermissions.L0,
+        L1: savedPermissions.L1,
+        R0: savedPermissions.R0,
+        R1: savedPermissions.R1,
+      };
     }
 
     var savedTelemetry = readJson(LS.telemetry);
@@ -1183,47 +1413,66 @@
     });
   }
 
-  restore();
-  bind();
-  syncViewFromLocation();
-  initInstallPrompt();
-  refreshThemeColor();
-  window.addEventListener("pageshow", refreshThemeColor);
-  if (state.telemetry) renderTelemetry();
-  updateParseNotice();
-  renderDiag();
-  renderConnUi();
-  tickAge();
-  window.setInterval(tickAge, 1000);
+  function startApp() {
+    renderProfileChoices();
+    restore();
+    bind();
+    syncViewFromLocation();
+    initInstallPrompt();
+    refreshThemeColor();
+    window.addEventListener("pageshow", refreshThemeColor);
+    if (state.telemetry) renderTelemetry();
+    updateParseNotice();
+    renderDiag();
+    renderConnUi();
+    tickAge();
+    window.setInterval(tickAge, 1000);
 
-  if (!state.savedConn) {
-    window.setTimeout(function () { if (!state.savedConn) openConnDialog(); }, 350);
-  } else {
-    connect();
+    if (!state.savedConn) {
+      window.setTimeout(function () { if (!state.savedConn) openConnDialog(); }, 350);
+    } else {
+      connect();
+    }
+    if (state.configError) showToast(state.configError);
+
+    // Small hook for local UI tests. Publishing still goes through mqtt.js.
+    window.__heatingDebug = {
+      protocol: Proto,
+      injectTelemetry: function (raw) { handleTelemetry(raw); },
+      setStatusForTest: function (status) { setStatus(status); },
+      openProfileForTest: openProfileDialog,
+      openWaterForTest: openWater,
+      openHeatingForTest: openHeating,
+      openProfileMenuForTest: openProfileMenu,
+      closeProfileMenuForTest: closeProfileMenu,
+      goHomeForTest: goHomeBack,
+      tickForTest: tickAge,
+      renderProfileLabels: renderProfileLabels,
+      profiles: PROFILES,
+      configDefaults: DEFAULTS,
+      parseConfig: parseConfig,
+      state: state,
+    };
   }
 
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", function () {
+  function registerServiceWorker() {
+    if (!("serviceWorker" in navigator)) return;
+    var register = function () {
       navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" }).catch(function (error) {
         console.warn("Service worker:", error);
       });
-    });
+    };
+    if (document.readyState === "complete") register();
+    else window.addEventListener("load", register, { once: true });
   }
 
-  // Small hook for local UI tests. Publishing still goes through mqtt.js.
-  window.__heatingDebug = {
-    protocol: Proto,
-    injectTelemetry: function (raw) { handleTelemetry(raw); },
-    setStatusForTest: function (status) { setStatus(status); },
-    openProfileForTest: openProfileDialog,
-    openWaterForTest: openWater,
-    openHeatingForTest: openHeating,
-    openProfileMenuForTest: openProfileMenu,
-    closeProfileMenuForTest: closeProfileMenu,
-    goHomeForTest: goHomeBack,
-    tickForTest: tickAge,
-    renderProfileLabels: renderProfileLabels,
-    profiles: PROFILES,
-    state: state,
-  };
+  function boot() {
+    loadConfig().catch(function (error) {
+      state.configError = "Не удалось прочитать config.ini: " + (error && error.message ? error.message : "ошибка") + ". Используются встроенные значения.";
+      console.warn("config.ini:", error);
+    }).then(startApp);
+  }
+
+  registerServiceWorker();
+  boot();
 })();
