@@ -1890,5 +1890,6 @@
     }
 
     .conn-row { margin-bottom: 6px; }
+    .conn-row.conn-updated { margin-top: 10px; }
     .conn-value { min-height: 24px; }
     details.conn-more { border-top: 0; margin-top: 2px; }

@@ -329,8 +329,8 @@
   }
   function formatUpdated(ts) {
     var d = new Date(ts);
-    return pad2(d.getDate()) + "." + pad2(d.getMonth() + 1) + "." + d.getFullYear() +
-      ", " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+    return d.getHours() + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds()) + " " +
+      pad2(d.getDate()) + ":" + pad2(d.getMonth() + 1) + ":" + d.getFullYear();
   }
   function renderDiag() {
     var el = $("diagUpdated");
