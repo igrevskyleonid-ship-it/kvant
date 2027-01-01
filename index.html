@@ -8,7 +8,7 @@
   <meta name="description" content="Автоматика дачи">
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="dark">
-  <meta name="app-version" content="v1.09">
+  <meta name="app-version" content="v1.10">
   <title>Квант</title>
 
   <link rel="manifest" href="./manifest.webmanifest">
@@ -31,7 +31,7 @@
           </span>
           <span class="brand-copy">
             <span class="brand-word">Квант</span>
-            <span class="brand-version" id="headerVersion">v1.09</span>
+            <span class="brand-version" id="headerVersion">v1.10</span>
           </span>
         </div>
         <div class="water-heading" id="subpageHeading" hidden>
@@ -222,9 +222,9 @@
               </div>
               <div class="reading">
                 <div class="big-temp"><span id="C-period">—</span><span class="unit">мин</span></div>
-                <div class="target-block">
-                  <span class="target-label">работа</span>
-                  <span class="target-value"><span id="C-work">—</span><span class="target-unit"> сек</span></span>
+                <div class="target-block circulation-times">
+                  <span class="target-value" id="C-start-time">6:00</span>
+                  <span class="target-value" id="C-end-time">23:00</span>
                 </div>
               </div>
               <div class="card-bottom"><span class="state-chip" id="C-state" data-kind="none">—</span></div>
@@ -391,10 +391,18 @@
               <input class="temp-slider" id="in-C-period" name="C-period" type="range" min="0" max="5" step="1" value="0" data-slider-for="C-period" aria-label="Период циркуляции, минуты" aria-valuetext="5 мин">
               <output class="setting-value" id="out-C-period" for="in-C-period">5 мин</output>
             </div>
-            <div class="setting setting-circulation">
-              <label class="setting-label" for="in-C-work">Работа</label>
-              <input class="temp-slider" id="in-C-work" name="C-work" type="range" min="5" max="30" step="5" value="10" data-slider-for="C-work" aria-label="Работа циркуляции, секунды" aria-valuetext="10 сек">
-              <output class="setting-value" id="out-C-work" for="in-C-work">10 сек</output>
+            <div class="pump-range-row circulation-time-row">
+              <div class="pump-side">
+                <span class="pump-value" id="circStartValue">6:00</span>
+              </div>
+              <div class="pump-range" id="circulationRange">
+                <div class="pump-track"><span class="pump-band" id="circulationBand"></span></div>
+                <input class="pump-input" id="circStart" name="C-start" type="range" min="0" max="24" step="1" value="3" aria-label="Время начала работы циркуляции">
+                <input class="pump-input" id="circEnd" name="C-end" type="range" min="0" max="24" step="1" value="20" aria-label="Время окончания работы циркуляции">
+              </div>
+              <div class="pump-side pump-side-right">
+                <span class="pump-value" id="circEndValue">23:00</span>
+              </div>
             </div>
           </div>
 

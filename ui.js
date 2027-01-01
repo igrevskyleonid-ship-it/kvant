@@ -27,9 +27,11 @@
   var PERMISSION_KEYS = { "A-perm": "A", "L-stage-0": "L0", "L-stage-1": "L1", "R-stage-0": "R0", "R-stage-1": "R1" };
   var BOILER_STAGE_NAMES = ["0.7 кВт", "1.3 кВт"];
   var CIRC_PERIOD_VALUES = [5, 10, 30, 60, 90, 120];
-  var CIRC_WORK_MIN = 5;
-  var CIRC_WORK_MAX = 30;
-  var CIRC_WORK_STEP = 5;
+  var CIRC_TIME_MIN = 0;
+  var CIRC_TIME_MAX = 24;
+  var CIRC_TIME_ORIGIN = 3;
+  var CIRC_TIME_DEFAULT_START = 3;
+  var CIRC_TIME_DEFAULT_END = 20;
   var PUMP_MIN = 2.2;
   var PUMP_MAX = 5.0;
   var PUMP_STEP = 0.1;
@@ -63,7 +65,7 @@
     telemetryAt: 0,
     parseError: "",
     savedProfile: null,
-    circulation: { periodMin: 5, workSec: 10 },
+    circulation: { periodMin: 5, startIndex: CIRC_TIME_DEFAULT_START, endIndex: CIRC_TIME_DEFAULT_END },
     pumpRange: { low: 2.5, high: 4.5 },
     permissions: { A: true, L0: true, L1: true, R0: true, R1: true },
     configError: "",
@@ -481,7 +483,6 @@
     setIndicator("home-P-ind", d.P.state);
 
     setChip("C-state", stateMeta(d.C.state, "C"));
-    setText("C-work", fmt(d.C.workSec));
     setText("C-period", fmt(d.C.periodMin));
     setIndicator("home-C-ind", d.C.state);
 
@@ -562,10 +563,6 @@
       var period = circulationPeriod(input);
       renderSettingOutput(name, period, "мин", true);
       input.setAttribute("aria-valuetext", period + " мин");
-    } else if (name === "C-work") {
-      var work = Number(input.value);
-      renderSettingOutput(name, work, "сек", true);
-      input.setAttribute("aria-valuetext", work + " сек");
     } else {
       renderSettingOutput(name, n, "°C", true);
       input.setAttribute("aria-valuetext", n + " °C");
@@ -607,39 +604,75 @@
     return CIRC_PERIOD_VALUES.indexOf(Number(value));
   }
 
-  function circulationWorkValue(value) {
-    var n = Number(value);
-    if (!isFinite(n)) return CIRC_WORK_MIN;
-    var k = Math.round((n - CIRC_WORK_MIN) / CIRC_WORK_STEP);
-    return Math.max(CIRC_WORK_MIN, Math.min(CIRC_WORK_MAX, CIRC_WORK_MIN + k * CIRC_WORK_STEP));
+  function circulationTimeText(index) {
+    var hour = (CIRC_TIME_ORIGIN + Number(index)) % 24;
+    if (!isFinite(hour)) hour = CIRC_TIME_ORIGIN;
+    return hour + ":00";
   }
 
-  function validCirculation(value) {
-    return !!value &&
-      circulationPeriodIndex(value.periodMin) >= 0 &&
-      circulationWorkValue(value.workSec) === Number(value.workSec);
+  function validCircTimeIndex(value) {
+    var n = Number(value);
+    return isFinite(n) && Math.floor(n) === n && n >= CIRC_TIME_MIN && n <= CIRC_TIME_MAX;
+  }
+
+  function snapCircTime(value, fallback) {
+    var n = Number(value);
+    if (!isFinite(n)) return fallback;
+    return Math.max(CIRC_TIME_MIN, Math.min(CIRC_TIME_MAX, Math.round(n)));
+  }
+
+  function normalizeCirculation(value) {
+    if (!value || typeof value !== "object" || circulationPeriodIndex(value.periodMin) < 0) return null;
+    var start = validCircTimeIndex(value.startIndex) ? Number(value.startIndex) : CIRC_TIME_DEFAULT_START;
+    var end = validCircTimeIndex(value.endIndex) ? Number(value.endIndex) : CIRC_TIME_DEFAULT_END;
+    if (start > end) { var swap = start; start = end; end = swap; }
+    return { periodMin: Number(value.periodMin), startIndex: start, endIndex: end };
+  }
+
+  function renderCirculationWidgetTimes() {
+    var start = $("C-start-time"), end = $("C-end-time");
+    if (start) start.textContent = circulationTimeText(state.circulation.startIndex);
+    if (end) end.textContent = circulationTimeText(state.circulation.endIndex);
+  }
+
+  function renderCirculationRange() {
+    var startInput = $("circStart"), endInput = $("circEnd"), range = $("circulationRange");
+    if (!startInput || !endInput || !range) return;
+    var start = snapCircTime(startInput.value, CIRC_TIME_DEFAULT_START);
+    var end = snapCircTime(endInput.value, CIRC_TIME_DEFAULT_END);
+    range.style.setProperty("--low", String((start - CIRC_TIME_MIN) / (CIRC_TIME_MAX - CIRC_TIME_MIN)));
+    range.style.setProperty("--high", String((end - CIRC_TIME_MIN) / (CIRC_TIME_MAX - CIRC_TIME_MIN)));
+    $("circStartValue").textContent = circulationTimeText(start);
+    $("circEndValue").textContent = circulationTimeText(end);
+    startInput.setAttribute("aria-valuetext", circulationTimeText(start));
+    endInput.setAttribute("aria-valuetext", circulationTimeText(end));
   }
 
   function readCirculationDraft() {
     var form = $("profileForm");
-    return {
-      periodMin: circulationPeriod(form.elements["C-period"]),
-      workSec: circulationWorkValue(form.elements["C-work"].value),
-    };
+    var start = snapCircTime(form.elements["C-start"].value, CIRC_TIME_DEFAULT_START);
+    var end = snapCircTime(form.elements["C-end"].value, CIRC_TIME_DEFAULT_END);
+    if (start > end) { var swap = start; start = end; end = swap; }
+    return { periodMin: circulationPeriod(form.elements["C-period"]), startIndex: start, endIndex: end };
   }
 
   function applyCirculationToForm(c) {
     var form = $("profileForm");
     var periodIndex = circulationPeriodIndex(c && c.periodMin);
     form.elements["C-period"].value = String(periodIndex >= 0 ? periodIndex : 0);
-    form.elements["C-work"].value = String(circulationWorkValue(c && c.workSec));
+    var start = snapCircTime(c && c.startIndex, CIRC_TIME_DEFAULT_START);
+    var end = snapCircTime(c && c.endIndex, CIRC_TIME_DEFAULT_END);
+    if (start > end) { var swap = start; start = end; end = swap; }
+    form.elements["C-start"].value = String(start);
+    form.elements["C-end"].value = String(end);
     syncField("C-period");
-    syncField("C-work");
+    renderCirculationRange();
   }
 
   function saveCirculation(c) {
-    state.circulation = { periodMin: c.periodMin, workSec: c.workSec };
+    state.circulation = { periodMin: c.periodMin, startIndex: c.startIndex, endIndex: c.endIndex };
     storageSet(LS.circulation, JSON.stringify(state.circulation));
+    renderCirculationWidgetTimes();
   }
 
   function refreshCirculationControls() {
@@ -650,9 +683,22 @@
     var enabled = !!cBlock.checked;
     group.classList.toggle("circulation-disabled", !enabled);
     group.classList.toggle("section-off", !enabled);
-    group.querySelectorAll(".temp-slider").forEach(function (slider) {
-      slider.disabled = !enabled;
+    group.querySelectorAll(".temp-slider, .pump-input").forEach(function (input) {
+      input.disabled = !enabled;
     });
+  }
+
+  function handleCirculationTimeInput(event) {
+    var form = $("profileForm");
+    var startInput = form.elements["C-start"], endInput = form.elements["C-end"];
+    if (!startInput || !endInput) return;
+    var start = snapCircTime(startInput.value, CIRC_TIME_DEFAULT_START);
+    var end = snapCircTime(endInput.value, CIRC_TIME_DEFAULT_END);
+    if (event.target === startInput && start > end) start = end;
+    if (event.target === endInput && end < start) end = start;
+    startInput.value = String(start);
+    endInput.value = String(end);
+    renderCirculationRange();
   }
 
   function snapPumpValue(value) {
@@ -1270,12 +1316,8 @@
     }
 
     var savedCirculation = readJson(LS.circulation);
-    if (validCirculation(savedCirculation)) {
-      state.circulation = {
-        periodMin: Number(savedCirculation.periodMin),
-        workSec: Number(savedCirculation.workSec),
-      };
-    }
+    var normalizedCirculation = normalizeCirculation(savedCirculation);
+    if (normalizedCirculation) state.circulation = normalizedCirculation;
 
     var savedPumpRange = readJson(LS.pumpRange);
     if (validPumpRange(savedPumpRange)) {
@@ -1364,6 +1406,9 @@
     ["pumpLow", "pumpHigh"].forEach(function (id) {
       $(id).addEventListener("input", handlePumpInput);
     });
+    ["circStart", "circEnd"].forEach(function (id) {
+      $(id).addEventListener("input", handleCirculationTimeInput);
+    });
 
     $("profileForm").addEventListener("input", function (event) {
       var target = event.target;
@@ -1422,6 +1467,7 @@
     refreshThemeColor();
     window.addEventListener("pageshow", refreshThemeColor);
     if (state.telemetry) renderTelemetry();
+    renderCirculationWidgetTimes();
     updateParseNotice();
     renderDiag();
     renderConnUi();
