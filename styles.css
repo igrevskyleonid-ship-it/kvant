@@ -1894,14 +1894,12 @@
     .conn-value { min-height: 24px; }
     details.conn-more { border-top: 0; margin-top: 2px; }
 
-    /* ---------- v1.10: active switches use the active-slider outline and knob ---------- */
+    /* ---------- v1.11: active switches keep the active-slider outline; the knob is a plain filled circle ---------- */
     #profileDialog .switch input:checked + .switch-track {
       background: transparent;
       border-color: #ff9b49;
     }
     #profileDialog .switch input:checked + .switch-track .switch-knob {
-      border: 2px solid #2a1a10;
       background: #ffcf95;
-      box-shadow: 0 0 0 1px rgba(255, 170, 100, 0.35);
     }
     .pump-input#circEnd { z-index: 2; }

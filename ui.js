@@ -250,6 +250,10 @@
     if (value == null || !isFinite(value)) return "—";
     return String(value);
   }
+  function fmtTemp(value) {
+    if (value == null || !isFinite(value)) return "—";
+    return Number(value).toFixed(1);
+  }
   function fmtPressure(value) {
     if (value == null || !isFinite(value)) return "—";
     return Number(value).toFixed(2);
@@ -457,10 +461,10 @@
 
     ["L", "R"].forEach(function (key) {
       var b = d[key];
-      setText(key + "-temp", fmt(b.temp));
+      setText(key + "-temp", fmtTemp(b.temp));
       setText(key + "-target", fmt(b.setpoint));
       setTempUnit(key + "-unit", b.tempError);
-      setText("home-" + key + "-temp", fmt(b.temp));
+      setText("home-" + key + "-temp", fmtTemp(b.temp));
       setText("home-" + key + "-target", fmt(b.setpoint));
       setTempUnit("home-" + key + "-unit", b.tempError);
       setIndicator("home-" + key + "-ind-0", b.stages[0]);
@@ -487,7 +491,7 @@
     setIndicator("home-C-ind", d.C.state);
 
     setChip("A-state", stateMeta(d.A.state, "A"));
-    setText("A-temp", fmt(d.A.temp));
+    setText("A-temp", fmtTemp(d.A.temp));
     setText("A-target", fmt(d.A.setpoint));
     setTempUnit("A-unit", d.A.tempError);
     setIndicator("home-A-ind", d.A.state);
