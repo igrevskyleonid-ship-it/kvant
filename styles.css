@@ -22,6 +22,7 @@
       --weight-value: 700;
       --weight-normal: 500;
       --control-h: 44px;
+      --settings-gap: 16px;
       --icon-size: 20px;
       --badge-size: 26px;
     }
@@ -1903,3 +1904,31 @@
       background: #ffcf95;
     }
     .pump-input#circEnd { z-index: 2; }
+
+    /* ---------- v1.12: one vertical rhythm inside Уставки; row boxes match the visible 22px controls ---------- */
+    #profileDialog .temp-group {
+      display: flex;
+      flex-direction: column;
+      row-gap: var(--settings-gap);
+      padding-top: var(--settings-gap);
+      padding-bottom: var(--settings-gap);
+    }
+    #profileDialog .temp-group > .temp-group-head { margin-bottom: 0; }
+    #profileDialog .temp-group > .setting {
+      height: 22px;
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+    #profileDialog .temp-group > .setting > .temp-slider {
+      margin-top: -4px;
+      margin-bottom: -4px;
+    }
+    #profileDialog .temp-group > .pump-range-row {
+      height: 22px;
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+    #profileDialog .temp-group > .pump-range-row > .pump-range {
+      margin-top: -11px;
+      margin-bottom: -11px;
+    }

@@ -1,6 +1,6 @@
 // Service worker for the heating panel. Bump VERSION when the cached shell
 // (icons or manifest) changes.
-const VERSION = "v23";
+const VERSION = "v24";
 const CACHE = `heating-shell-${VERSION}`;
 const SHELL = [
   "./",
